@@ -96,28 +96,6 @@ object SparkWriteUtils {
         }
     }
 
-//     def addData(data: DataFrame, targetPath: String): Unit = {
-//         // Adds data to an existing Delta table, avoiding duplicates based on device_id, timestamp, and event_id.
-//         val existingData = spark
-//             .read
-//             .format("delta")
-//             .load(targetPath)
-
-//         val rowsToInsert = data.alias("new")
-//             .join(
-//                 existingData.alias("orig"),
-//                 col("orig.device_name") === col("new.device_name") &&
-//                 col("orig.timestamp") === col("new.timestamp"),
-//                 "left_anti"
-//             )
-
-//         rowsToInsert
-//             .write
-//             .format("delta")
-//             .mode("append")
-//             .save(targetPath)
-//     }
-
     def addNewData(spark: SparkSession, dataDF: DataFrame, table: TableInfo): Boolean = {
         // Writes new data to table. Assumes that the table exists and any existing data can be overwritten.
         try {
@@ -306,8 +284,7 @@ object SparkWriteUtils {
         unityInfo: UnityCatalogInfo,
         dataDF: DataFrame,
         table: TableInfo,
-        identifierColumns: Seq[String],
-        completeColumn: Option[String]
+        verbose: Boolean
     ): Boolean = {
         try {
             if (createTableIfNotExists(

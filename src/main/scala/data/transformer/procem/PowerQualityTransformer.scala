@@ -51,6 +51,7 @@ class PowerQualityTransformer(
             .agg(
                 first(col(valueColumn), ignoreNulls = true).alias(valueColumn)
             )
+            // TODO: add complete column based on the presence of all measurement names for a given source and timestamp
     }
 
     override def getSources(): Seq[String] = {
@@ -103,7 +104,7 @@ class PowerQualityTransformer(
                         col("laatuvahti_name"),
                         when(
                             // in these cases don't include the unit in the measurement name
-                            col("unit").isNull || Seq("", "NaN", "%", "Hz").contains(col("unit")),
+                            col("unit").isNull || col("unit").isin("", "NaN", "%", "Hz"),
                             lit("")
                         )
                             .otherwise(col("unit")),

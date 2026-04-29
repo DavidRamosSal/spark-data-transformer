@@ -6,6 +6,6 @@ case class SparkInfo(
     port: Int
 ) {
     def getUrl(): String = {
-        s"sc:${address}:${port}"
+        s"sc://${address}:${port}"
     }
 }

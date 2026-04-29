@@ -32,6 +32,14 @@ object HttpUtils {
         isSuccess
     }
 
+    def getResponseAttribute(response: Response[String], attribute: String): Option[String] = {
+        if (checkResponseSuccess(response, Seq.empty))
+             s""""$attribute"\\s*:\\s*"([^"]*)"""".r
+                .findFirstMatchIn(response.body)
+                .map(value => value.group(1))
+        else None
+    }
+
     def createSchema(
         unityInfo: UnityCatalogInfo,
         schema: SchemaInfo,
@@ -53,7 +61,7 @@ object HttpUtils {
     ): Boolean = {
         val tableUrl: String = HttpHelpers.getTableCreationUrl(unityInfo.baseUrl)
         val headers: Map[String, String] = HttpHelpers.getQueryHeaders(unityInfo.tokenType, unityInfo.token)
-        val payload: String = HttpHelpers.getTablePayload(exampleDF, table)
+        val payload: String = HttpHelpers.getTablePayload(exampleDF, unityInfo, table)
         val response = makeRequest(postRequest(tableUrl, headers, payload))
 
         checkResponseSuccess(response, disallowedCodes)

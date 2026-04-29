@@ -1,11 +1,12 @@
 package data.spark
 
-import org.apache.spark.sql.{Column, DataFrame, Row, SparkSession}
-import org.apache.spark.sql.functions.{array, col, lit, udf, when}
+import org.apache.spark.SparkException
+import org.apache.spark.sql.{Column, DataFrame, SparkSession}
+import org.apache.spark.sql.expressions.UserDefinedFunction
+import org.apache.spark.sql.functions.{col, lit, udf, when}
 
 import data.info.{Constants, SchemaInfo, TableInfo, UnityCatalogInfo}
 import data.http.HttpUtils
-import org.apache.spark.sql.expressions.UserDefinedFunction
 
 
 object SparkWriteUtils {
@@ -14,7 +15,6 @@ object SparkWriteUtils {
     val origAlias: String = "orig"
     val newAlias: String = "new"
     val updateTableName: String = "updated_data"
-
 
     def createSchemaIfNotExists(
         spark: SparkSession,
@@ -41,7 +41,7 @@ object SparkWriteUtils {
         catch {
             case error: Throwable =>
                 println(s"${logPrefix}Error while creating schema ${schema.getFullName()}: ${error.getMessage}")
-                false
+                throw error
         }
     }
 
@@ -53,7 +53,9 @@ object SparkWriteUtils {
     ): Boolean = {
         // Creates the table in Unity Catalog based on the columns in the input data frame if it does not already exist.
         try {
+            println(s"${logPrefix}Checking if table ${table.getFullName()} exists.")
             if (!spark.catalog.tableExists(table.getFullName())) {
+                println(s"${logPrefix}Table ${table.getFullName()} does not exist. Creating table.")
                 createSchemaIfNotExists(spark, unityInfo, table.getSchemaInfo())
                 println(s"${logPrefix}Creating table ${table.getFullName()} in Unity Catalog")
                 if (HttpUtils.createTable(unityInfo, table, exampleDF)) {
@@ -66,13 +68,23 @@ object SparkWriteUtils {
                 }
             }
             else {
+                println(s"${logPrefix}Table ${table.getFullName()} already exists.")
                 true
             }
         }
         catch {
+            case error: SparkException =>
+                if (error.getMessage().contains("DELTA_PATH_DOES_NOT_EXIST")) {
+                    println(s"${logPrefix}Table ${table.getFullName()} likely exists in Unity Catalog but storage location does not exist yet. Assuming new data can be written to the table.")
+                    true
+                }
+                else {
+                    println(s"${logPrefix}SparkException while creating table ${table.getFullName()}: ${error.getMessage}")
+                    throw error
+                }
             case error: Throwable =>
                 println(s"${logPrefix}Error while creating table ${table.getFullName()}: ${error.getMessage}")
-                false
+                throw error
         }
     }
 
@@ -90,20 +102,28 @@ object SparkWriteUtils {
                 .isEmpty
         }
         catch {
+            case error: SparkException =>
+                if (error.getMessage().contains("DELTA_TABLE_NOT_FOUND")) {
+                    println(s"${logPrefix}Table ${table.getFullName()} likely exists in Unity Catalog but storage location does not exist yet. Assuming new data can be written to the table.")
+                    true
+                }
+                else {
+                    println(s"${logPrefix}SparkException while checking if table ${table.getFullName()} is empty: ${error.getMessage}")
+                    throw error
+                }
             case error: Throwable =>
                 println(s"${logPrefix}Error while checking if table ${table.getFullName()} is empty: ${error.getMessage}")
-                true
+                throw error
         }
     }
 
     def addNewData(spark: SparkSession, dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
-        // Writes new data to table. Assumes that the table exists and any existing data can be overwritten.
+        // Writes new data to a new/empty table.
         try {
             dataDF
-                .write
-                .format("delta")
-                .mode("overwrite")
-                .saveAsTable(table.getFullName())
+                .writeTo(table.getFullName())
+                .append()
+
             if (verbose) {
                 println(s"${logPrefix}Data written (${dataDF.count()} rows) to table ${table.getFullName()} successfully.")
             }
@@ -115,7 +135,7 @@ object SparkWriteUtils {
         catch {
             case error: Throwable =>
                 println(s"${logPrefix}Error while writing new data to table ${table.getFullName()}: ${error.getMessage}")
-                false
+                throw error
         }
     }
 
@@ -245,7 +265,7 @@ object SparkWriteUtils {
         catch {
             case error: Throwable =>
                 println(s"${logPrefix}Error while updating existing data in table ${table.getFullName()}: ${error.getMessage}")
-                false
+                throw error
         }
     }
 
@@ -253,7 +273,6 @@ object SparkWriteUtils {
         // Updates existing data in table. Assumes that the table exists. Any existing data will not be overwritten.
         val origAlias: String = "orig"
         val newAlias: String = "new"
-        val updateTableName: String = "updated_data"
 
         try {
             val existingData: DataFrame = spark
@@ -272,10 +291,9 @@ object SparkWriteUtils {
                 )
 
             rowsToInsert
-                .write
-                .format("delta")
-                .mode("append")
-                .saveAsTable(table.getFullName())
+                .writeTo(table.getFullName())
+                .append()
+
             if (verbose) {
                 println(s"${logPrefix}${rowsToInsert.count()} rows appended to table ${table.getFullName()} successfully.")
             }
@@ -300,7 +318,7 @@ object SparkWriteUtils {
         catch {
             case error: Throwable =>
                 println(s"${logPrefix}Error while updating data in table ${table.getFullName()}: ${error.getMessage}")
-                false
+                throw error
         }
     }
 
@@ -312,12 +330,9 @@ object SparkWriteUtils {
         verbose: Boolean
     ): Boolean = {
         try {
-            if (createTableIfNotExists(
-                spark,
-                unityInfo,
-                table,
-                dataDF.limit(1)
-            )) {
+            val tableCheck: Boolean = createTableIfNotExists(spark, unityInfo, table, dataDF.limit(1))
+            println(s"${logPrefix}Table ${table.getFullName()}: ${tableCheck}")
+            if (!tableCheck) {
                 println(s"${logPrefix}Failed to create or access table ${table.getFullName()}.")
                 false
             }
@@ -347,7 +362,7 @@ object SparkWriteUtils {
         catch {
             case error: Throwable =>
                 println(s"${logPrefix}Error while writing data to table ${table.getFullName()}: ${error.getMessage}")
-                false
+                throw error
         }
     }
 }

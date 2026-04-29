@@ -261,3 +261,4 @@ spark-warehouse/
 data/*
 metadata/*
 output/*
+.env

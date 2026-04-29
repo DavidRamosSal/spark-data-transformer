@@ -38,11 +38,13 @@ object HelperUtils {
     }
 
     def getArgumentInfo(args: Array[String]): ArgumentInfo = {
+        checkArgs(args)
+
         ArgumentInfo(
             dataType = args(0),
             dateString = args(1),
             inputPathBase = args(2),
-            otherArgs = args.drop(3)
+            otherArgs = args.drop(3).toIndexedSeq
         )
     }
 
@@ -64,9 +66,19 @@ object HelperUtils {
             case _ => Constants.defaultFullRowCount
         }
 
+        val sparkPortNumber: Int = try {
+            sparkPort.toInt
+        } catch {
+            case _: NumberFormatException =>
+                println(s"${logPrefix}Error: Invalid SPARK_PORT environment variable value: '${sparkPort}' is not a valid integer.")
+                HelperUtils.printHelp()
+                System.exit(1)
+                0  // This will never be reached, but is needed to satisfy the return type
+        }
+
         val envInfo: EnvironmentInfo = EnvironmentInfo(
             sparkHost = sparkHost,
-            sparkPort = sparkPort.toInt,
+            sparkPort = sparkPortNumber,
             ucUrl = ucUrl,
             ucToken = ucToken,
             ucTokenType = ucTokenType,

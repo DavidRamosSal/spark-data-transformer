@@ -5,7 +5,11 @@ import org.apache.spark.sql.types.{
     BinaryType, BooleanType, ByteType, DataType, DateType, DoubleType, FloatType,
     IntegerType, LongType, ShortType, StringType, TimestampNTZType, TimestampType
 }
+
 import data.info.{Constants, TableInfo}
+import data.info.UnityCatalogInfo
+import sttp.client4.Request
+import sttp.client4.Response
 
 
 object HttpHelpers {
@@ -48,12 +52,47 @@ object HttpHelpers {
                         s"\"nullable\":${field.nullable}",
                         s"\"position\":${index}",
                         "\"partition_index\":null"
-                    ).mkString(Constants.squareBracketOpen, Constants.comma, Constants.squareBracketClose)
+                    ).mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
             })
             .mkString(Constants.squareBracketOpen, Constants.comma, Constants.squareBracketClose)
     }
 
-    def getTablePayload(df: DataFrame, table: TableInfo): String = {
+    def getStagingLocationPayload(table: TableInfo): String = {
+        Seq(
+            s"\"catalog_name\":\"${escapeJson(table.catalog)}\"",
+            s"\"schema_name\":\"${escapeJson(table.schema)}\"",
+            s"\"name\":\"${escapeJson(table.table)}\""
+        )
+            .mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
+    }
+
+    def getTableStagingLocation(unityCatalogInfo: UnityCatalogInfo, table: TableInfo): String = {
+        val request: Request[String] = HttpUtils.postRequest(
+            getStagingLocationUrl(unityCatalogInfo.baseUrl),
+            getQueryHeaders(unityCatalogInfo.tokenType, unityCatalogInfo.token),
+            getStagingLocationPayload(table)
+        )
+
+        val response: Response[String] = HttpUtils.makeRequest(request)
+        HttpUtils.getResponseAttribute(response, "staging_location")
+            .getOrElse {
+                throw new RuntimeException(
+                    s"Failed to get staging location for table ${table.table}. Response: ${response.body}"
+                )
+            }
+    }
+
+    def getTablePayload(df: DataFrame, unityCatalogInfo: UnityCatalogInfo, table: TableInfo): String = {
+        val stagingLocation: String = getTableStagingLocation(unityCatalogInfo, table)
+
+        // Write the DataFrame to the staging location in Delta format to ensure the folder is created.
+        df
+            .limit(0)  // We only need the schema for the payload, so we can limit to 0 rows to avoid unnecessary data transfer
+            .write
+            .format("delta")
+            .mode("overwrite")
+            .save(stagingLocation)
+
         Seq(
             s"\"name\":\"${escapeJson(table.table)}\"",
             s"\"catalog_name\":\"${escapeJson(table.catalog)}\"",
@@ -61,6 +100,7 @@ object HttpHelpers {
             s"\"table_type\":\"MANAGED\"",
             s"\"data_source_format\":\"DELTA\"",
             s"\"columns\":${getColumnInformationString(df)}",
+            s"\"storage_location\": \"${stagingLocation}\"",
             s"\"comment\":\"${table.comment.getOrElse("")}\""
         )
             .mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
@@ -79,6 +119,10 @@ object HttpHelpers {
 
     def getSchemaCreationUrl(unityBaseUrl: String): String = {
         s"${unityBaseUrl}/api/2.1/unity-catalog/schemas"
+    }
+
+    def getStagingLocationUrl(unityBaseUrl: String): String = {
+        s"${unityBaseUrl}/api/2.1/unity-catalog/staging-tables"
     }
 
     def getSchemaPayload(catalog: String, schema: String): String = {

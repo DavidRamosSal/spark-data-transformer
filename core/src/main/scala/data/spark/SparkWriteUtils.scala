@@ -96,7 +96,7 @@ object SparkWriteUtils {
         }
     }
 
-    def addNewData(spark: SparkSession, dataDF: DataFrame, table: TableInfo): Boolean = {
+    def addNewData(spark: SparkSession, dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
         // Writes new data to table. Assumes that the table exists and any existing data can be overwritten.
         try {
             dataDF
@@ -104,7 +104,12 @@ object SparkWriteUtils {
                 .format("delta")
                 .mode("overwrite")
                 .saveAsTable(table.getFullName())
-            println(s"${logPrefix}Data written to table ${table.getFullName()} successfully.")
+            if (verbose) {
+                println(s"${logPrefix}Data written (${dataDF.count()} rows) to table ${table.getFullName()} successfully.")
+            }
+            else {
+                println(s"${logPrefix}Data written to table ${table.getFullName()} successfully.")
+            }
             true
         }
         catch {
@@ -114,7 +119,13 @@ object SparkWriteUtils {
         }
     }
 
-    def updateExistingData(spark: SparkSession, existingDataDF: DataFrame, newDataDF: DataFrame, table: TableInfo): Boolean = {
+    def updateExistingData(
+        spark: SparkSession,
+        existingDataDF: DataFrame,
+        newDataDF: DataFrame,
+        table: TableInfo,
+        verbose: Boolean
+    ): Boolean = {
         // Updates existing data in table. Assumes that the table exists and table.completeColumn is non-empty.
         try {
             val completeColumnName: String = table.completeColumn.get
@@ -225,7 +236,9 @@ object SparkWriteUtils {
                 WHEN NOT MATCHED THEN INSERT *
             """)
 
-            println(s"${logPrefix}Updating ${rowsToUpdate.count()} rows in table ${table.getFullName()}) with new data.")
+            if (verbose) {
+                println(s"${logPrefix}Updated ${rowsToUpdate.count()} rows in table ${table.getFullName()}) with new information.")
+            }
             true
         }
 
@@ -236,7 +249,7 @@ object SparkWriteUtils {
         }
     }
 
-    def updateData(spark: SparkSession, dataDF: DataFrame, table: TableInfo): Boolean = {
+    def updateData(spark: SparkSession, dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
         // Updates existing data in table. Assumes that the table exists. Any existing data will not be overwritten.
         val origAlias: String = "orig"
         val newAlias: String = "new"
@@ -263,14 +276,26 @@ object SparkWriteUtils {
                 .format("delta")
                 .mode("append")
                 .saveAsTable(table.getFullName())
-            println(s"${logPrefix}${rowsToInsert.count()} rows appended to table ${table.getFullName()} successfully.")
-
-            if (table.completeColumn.nonEmpty) {
-                updateExistingData(spark, existingData, dataDF, table)
+            if (verbose) {
+                println(s"${logPrefix}${rowsToInsert.count()} rows appended to table ${table.getFullName()} successfully.")
             }
 
-            println(s"${logPrefix}Data updated in table ${table.getFullName()} successfully.")
-            true
+            if (table.completeColumn.nonEmpty) {
+                if (updateExistingData(spark, existingData, dataDF, table, verbose)) {
+                    println(s"${logPrefix}Data updated in table ${table.getFullName()} successfully.")
+                    true
+                }
+                else {
+                    println(s"${logPrefix}Failed to update data in table ${table.getFullName()}.")
+                    false
+                }
+            }
+            else {
+                if (verbose) {
+                    println(s"${logPrefix}Table ${table.getFullName()} does not have a complete column defined. Skipping update of existing data.")
+                }
+                true
+            }
         }
         catch {
             case error: Throwable =>
@@ -297,13 +322,27 @@ object SparkWriteUtils {
                 false
             }
 
-            val writeMode: String = if (isTableEmpty(spark, table)) "append" else "overwrite"
-            dataDF.write
-                .format("delta")
-                .mode(writeMode)
-                .saveAsTable(table.getFullName())
-            println(s"${logPrefix}Data written to table ${table.getFullName()} with mode ${writeMode}.")
-            true
+            else if (isTableEmpty(spark, table)) {
+                if (addNewData(spark, dataDF, table, verbose)) {
+                    println(s"${logPrefix}Data added to empty table ${table.getFullName()} successfully.")
+                    true
+                }
+                else {
+                    println(s"${logPrefix}Failed to add data to empty table ${table.getFullName()}.")
+                    false
+                }
+            }
+
+            else {
+                if (updateData(spark, dataDF, table, verbose)) {
+                    println(s"${logPrefix}Data updated in existing table ${table.getFullName()} successfully.")
+                    true
+                }
+                else {
+                    println(s"${logPrefix}Failed to update data in existing table ${table.getFullName()}.")
+                    false
+                }
+            }
         }
         catch {
             case error: Throwable =>
@@ -312,5 +351,3 @@ object SparkWriteUtils {
         }
     }
 }
-
-

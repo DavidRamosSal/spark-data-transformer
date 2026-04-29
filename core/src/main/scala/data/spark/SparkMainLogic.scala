@@ -14,7 +14,7 @@ object SparkMainLogic {
         argumentInfo: ArgumentInfo,
         unityCatalogInfo: UnityCatalogInfo,
         verbose: Boolean,
-    ): Unit = {
+    ): Boolean = {
         val transformer: Transformer = TransformerFactory.getTransformer(spark, argumentInfo, unityCatalogInfo.catalog)
 
         val sources: Seq[String] = transformer.getSources()
@@ -30,20 +30,30 @@ object SparkMainLogic {
 
 
         // Store data for each source
+        var storeSuccess: Boolean = true
         println(s"${logPrefix}Storing data from ${sources.length} sources for date ${argumentInfo.dateString}")
         SparkWriteUtils.createSchemaIfNotExists(spark, unityCatalogInfo, transformer.getSchemaInfo())
         sources
             .foreach(
-                sourceName =>
-                    SparkWriteUtils.storeData(
+                sourceName => {
+                    val success: Boolean = SparkWriteUtils.storeData(
                         spark,
                         unityCatalogInfo,
                         dataDF,
                         transformer.getTableInfo(sourceName),
                         verbose
                     )
+                    if (success) {
+                        println(s"${logPrefix}Data from source ${sourceName} stored successfully.")
+                    }
+                    else {
+                        println(s"${logPrefix}Failed to store data from source ${sourceName}.")
+                        storeSuccess = false
+                    }
+                }
             )
 
         dataDF.unpersist()
+        storeSuccess
     }
 }

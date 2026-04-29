@@ -17,12 +17,18 @@ object DataTransformer extends App {
         unityInfo
     )
     try {
-        SparkMainLogic.main(
+        val check: Boolean = SparkMainLogic.main(
             spark,
             argumentInfo,
             unityInfo,
             envInfo.fullRowCount
         )
+
+        if (!check) {
+            println(s"${logPrefix}Problem with the data transformation process.")
+            spark.stop()
+            System.exit(1)
+        }
     }
     catch {
         case error: Exception =>

@@ -2,8 +2,7 @@ package data.spark
 
 import org.apache.spark.SparkException
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
-import org.apache.spark.sql.expressions.UserDefinedFunction
-import org.apache.spark.sql.functions.{col, lit, udf, when}
+import org.apache.spark.sql.functions.{aggregate, array, col, explode, lit, size, struct, when}
 
 import data.info.{Constants, SchemaInfo, TableInfo, UnityCatalogInfo}
 import data.http.HttpUtils
@@ -142,6 +141,8 @@ object SparkWriteUtils {
         verbose: Boolean
     ): Boolean = {
         // Updates existing data in table. Assumes that the table exists and table.completeColumn is non-empty.
+        import spark.implicits.newStringEncoder
+
         try {
             val completeColumnName: String = table.completeColumn.get
             val identifierColumns: Seq[String] = table.identifierColumns
@@ -161,16 +162,28 @@ object SparkWriteUtils {
                 .filter(name => name != completeColumnName && !identifierColumns.contains(name))
                 .map(
                     name =>
-                        when(col(s"${origAlias}.${name}").isNotNull, col(s"${origAlias}.${name}").as(name))
-                            .otherwise(col(s"${newAlias}.${name}").as(name))
+                        when(col(s"${origAlias}.${name}").isNotNull, col(s"${origAlias}.${name}"))
+                            .otherwise(col(s"${newAlias}.${name}"))
+                            .alias(name)
                 )
 
-            // helper to determine the significant identifier columns
-            val identifierColumnConditions: Seq[Column] = identifierColumns
+            // helper to determine the number of non-null identifier columns
+            val numIdentifierColumns: Column = identifierColumns
+                .map(colName => col(colName).isNotNull)
                 .zipWithIndex
                 .map({
+                    case (condition, index) =>
+                        when(condition, 1).otherwise(0)
+                })
+                .reduce(_ + _)
+
+            // example data to determine the expected columns for completeColumn calculation
+            val exampleDataColumns: Seq[Seq[String]] = identifierColumns
+                .zipWithIndex
+                // create conditions for relevant combinations of non-null identifier columns
+                .map({
                     case (colName, index) =>
-                        table.identifierColumns
+                        identifierColumns
                             .zipWithIndex
                             .map({
                                 case (innerColName, innerIndex) =>
@@ -183,45 +196,34 @@ object SparkWriteUtils {
                             })
                             .reduce(_ && _)
                 })
-
-            // helper to determine the number of non-null identifier columns
-            val numIdentifierColumns: Column = table.identifierColumns
-                .map(colName => col(colName).isNotNull)
-                .zipWithIndex
-                .map({
-                    case (condition, index) =>
-                        when(condition, index + 1).otherwise(0)
-                })
-                .reduce(_ + _)
-
-            // example data to determine the expected columns for completeColumn calculation
-            val exampleCompleteData: Seq[DataFrame] = identifierColumnConditions
+                // map the conditions to sequences of non-null column names
                 .map(
-                    condition =>
-                        existingDataDF
+                    condition => {
+                        val exampleData: DataFrame = existingDataDF
                             .union(newDataDF)
                             .filter(col(completeColumnName) && condition)
                             .limit(1)
-                )
-
-            // udf to calculate completeColumn
-            val completeColumnCalculationUdf: UserDefinedFunction = udf(
-                (identifierCount: Int) => identifierCount match {
-                    case n: Int if n < 0 || n > table.identifierColumns.size => lit(false)
-                    case _: Int => {
-                        val exampleData: DataFrame = exampleCompleteData.apply(identifierCount)
-                        exampleData.columns
-                        .filter(
-                            name =>
-                                name != completeColumnName &&
-                                !identifierColumns.contains(name) &&
-                                exampleData.filter(col(name).isNull).isEmpty
-                        )
-                        .map(name => col(name).isNotNull)
-                        .reduce(_ && _)
+                        exampleData
+                            .select(
+                                array(
+                                    exampleData.columns
+                                        .filter(name => name != completeColumnName && !identifierColumns.contains(name))
+                                        .map(name =>
+                                            struct(
+                                                lit(name).alias("name"),
+                                                col(name).isNotNull.alias("is_not_null")
+                                            )
+                                        ).toIndexedSeq: _*
+                                ).alias("columns")
+                            )
+                            .withColumn("column", explode(col("columns")))
+                            .filter(col("column.is_not_null"))
+                            .select("column.name")
+                            .as[String]
+                            .collect()
+                            .toSeq
                     }
-                }
-            )
+                )
 
             val nonCompleteExistingData: DataFrame = existingDataDF
                 .filter(!col(completeColumnName))
@@ -233,29 +235,65 @@ object SparkWriteUtils {
                 .filter(updateCheck)
                 .select(
                     (
-                        identifierColumns.map(name => col(s"${newAlias}.${name}")) ++
-                        combineColumns ++
-                        Seq(completeColumnCalculationUdf(numIdentifierColumns).as(completeColumnName))
+                        identifierColumns.map(name => col(s"${newAlias}.${name}").alias(name)) ++
+                        combineColumns
                     ): _*
                 )
+                .withColumn(
+                    "example_columns",
+                    explode(
+                        array(
+                            exampleDataColumns
+                                .zipWithIndex
+                                .map({
+                                    case (columns, index) =>
+                                        struct(
+                                            lit(index + 1).alias("identifier_count"),
+                                            array(columns.map(lit): _*).alias("columns")
+                                        )
+                                }): _*
+                        )
+                    )
+                )
+                .filter(numIdentifierColumns === col("example_columns.identifier_count"))
+                .withColumn(
+                    completeColumnName,
+                    when(
+                        size(col("example_columns.columns")) === 0,
+                        lit(true)
+                    ).otherwise(
+                        aggregate(
+                            col("example_columns.columns"),
+                            lit(true),
+                            (acc, currentColumn) => acc && currentColumn.isNotNull
+                        )
+                    )
+                )
+                .drop("example_columns")
 
-            if (verbose) {
-                println(s"${logPrefix}${rowsToUpdate.count()} rows will be updated in table ${table.getFullName()}) with new information")
+
+            if (rowsToUpdate.isEmpty) {
+                true
             }
+            else {
+                if (verbose) {
+                    println(s"${logPrefix}${rowsToUpdate.count()} rows will be updated in table ${table.getFullName()} with new information")
+                }
 
-            rowsToUpdate.createOrReplaceTempView(updateTableName)
-            val identifierColumnConditionsString: String = identifierColumns
-                .map(name => s"target.${name} <=> source.${name}")
-                .mkString(" AND ")
-            spark.sql(s"""
-                MERGE INTO ${table.getFullName()} AS target
-                USING ${updateTableName} AS source
-                ON ${identifierColumnConditionsString}
-                WHEN MATCHED THEN UPDATE SET *
-                WHEN NOT MATCHED THEN INSERT *
-            """)
+                rowsToUpdate.createOrReplaceTempView(updateTableName)
+                val identifierColumnConditionsString: String = identifierColumns
+                    .map(name => s"target.${name} <=> source.${name}")
+                    .mkString(" AND ")
+                spark.sql(s"""
+                    MERGE INTO ${table.getFullName()} AS target
+                    USING ${updateTableName} AS source
+                    ON ${identifierColumnConditionsString}
+                    WHEN MATCHED THEN UPDATE SET *
+                    WHEN NOT MATCHED THEN INSERT *
+                """)
 
-            true
+                true
+            }
         }
 
         catch {
@@ -296,25 +334,24 @@ object SparkWriteUtils {
                 .writeTo(table.getFullName())
                 .append()
 
-            // if (table.completeColumn.nonEmpty) {
-            //     if (updateExistingData(spark, existingData, dataDF, table, verbose)) {
-            //         if (verbose) {
-            //             println(s"${logPrefix}Data updated in table ${table.getFullName()} successfully.")
-            //         }
-            //         true
-            //     }
-            //     else {
-            //         println(s"${logPrefix}Failed to update data in table ${table.getFullName()}.")
-            //         false
-            //     }
-            // }
-            // else {
-            //     if (verbose) {
-            //         println(s"${logPrefix}Table ${table.getFullName()} does not have a complete column defined. Skipping update of existing data.")
-            //     }
-            //     true
-            // }
-            true
+            if (table.completeColumn.nonEmpty) {
+                if (updateExistingData(spark, existingData, dataDF, table, verbose)) {
+                    if (verbose) {
+                        println(s"${logPrefix}Data updated in table ${table.getFullName()} successfully.")
+                    }
+                    true
+                }
+                else {
+                    println(s"${logPrefix}Failed to update data in table ${table.getFullName()}.")
+                    false
+                }
+            }
+            else {
+                if (verbose) {
+                    println(s"${logPrefix}Table ${table.getFullName()} does not have a complete column defined. Skipping update of existing data.")
+                }
+                true
+            }
         }
         catch {
             case error: Throwable =>

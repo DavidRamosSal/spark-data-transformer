@@ -47,6 +47,7 @@ object SparkMainLogic {
             .foreach(
                 sourceName => {
                     if (storeSuccess) {
+                        println(logPrefix)
                         val success: Boolean = SparkWriteUtils.storeData(
                             spark,
                             unityCatalogInfo,

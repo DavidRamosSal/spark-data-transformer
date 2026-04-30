@@ -51,7 +51,12 @@ class PowerQualityTransformer(
             .agg(
                 first(col(valueColumn), ignoreNulls = true).alias(valueColumn)
             )
-            // TODO: add complete column based on the presence of all measurement names for a given source and timestamp
+            .withColumn(
+                completeColumn,
+                measurementNames
+                    .map(name => col(name).isNotNull)
+                    .reduce(_ && _)
+            )
     }
 
     override def getSources(): Seq[String] = {
@@ -74,7 +79,7 @@ class PowerQualityTransformer(
             table = sourceName,
             comment = Some(tableCreationComment),
             identifierColumns = identifierColumns,
-            completeColumn = completeColumn,
+            completeColumn = Some(completeColumn),
         )
     }
 
@@ -121,7 +126,7 @@ class PowerQualityTransformer(
     private val valueColumn: String = "value"
 
     private val identifierColumns: Seq[String] = Seq(sourceColumn, timestampColumn)
-    private val completeColumn: Option[String] = Some("complete")
+    private val completeColumn: String = "complete"
 
     private val tableCreationComment: String = "Power quality measurements from a ProCem data source."
 }

@@ -59,7 +59,9 @@ class PowerQualityTransformer(
             )
     }
 
-    override def getSources(): Seq[String] = {
+    override def getSources(dateString: String): Seq[String] = {
+        // dateString is not needed for ProCem source extraction
+
         getMetadata()
             .select(sourceColumn)
             .distinct()

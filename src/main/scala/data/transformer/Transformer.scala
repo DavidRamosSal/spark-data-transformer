@@ -6,7 +6,7 @@ import org.apache.spark.sql.DataFrame
 
 trait Transformer {
     def getData(dateString: String): DataFrame
+    def getSources(dateString: String): Seq[String]
     def getSchemaInfo(): SchemaInfo
-    def getSources(): Seq[String]
     def getTableInfo(sourceName: String): TableInfo
 }

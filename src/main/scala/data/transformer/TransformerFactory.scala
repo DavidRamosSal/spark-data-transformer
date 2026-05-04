@@ -2,7 +2,8 @@ package data.transformer
 
 import data.app.HelperUtils
 import data.info.{ArgumentInfo, Constants}
-import data.transformer.procem.PowerQualityTransformer
+import data.transformer.procem.{PowerQualityTransformer => ProcemPowerQualityTransformer}
+import data.transformer.secha.{PowerQualityTransformer => SechaPowerQualityTransformer}
 import org.apache.spark.sql.SparkSession
 
 
@@ -15,7 +16,8 @@ object TransformerFactory {
         catalogName: String,
     ): Transformer = {
         val transformer: Option[Transformer] = argumentInfo.dataType match {
-            case Constants.procemPowerQualityType => Some(PowerQualityTransformer(spark, argumentInfo, catalogName))
+            case Constants.procemPowerQualityType => Some(ProcemPowerQualityTransformer(spark, argumentInfo, catalogName))
+            case Constants.sechaPowerQualityType => Some(SechaPowerQualityTransformer(spark, argumentInfo, catalogName))
             case _ => None
         }
 
@@ -25,6 +27,9 @@ object TransformerFactory {
             System.exit(1)
         }
 
-        transformer.get
+        transformer match {
+            case Some(value) => value
+            case None => null
+        }
     }
 }

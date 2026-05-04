@@ -17,7 +17,7 @@ object SparkMainLogic {
     ): Boolean = {
         val transformer: Transformer = TransformerFactory.getTransformer(spark, argumentInfo, unityCatalogInfo.catalog)
 
-        val sources: Seq[String] = transformer.getSources()
+        val sources: Seq[String] = transformer.getSources(argumentInfo.dateString)
         if (verbose) {
             println(s"${logPrefix}Found ${sources.length} sources.")
         }

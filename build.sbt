@@ -1,5 +1,5 @@
 name := "spark-data-transformer"
-version := "0.2.0"
+version := "0.3.0"
 scalaVersion := "2.13.18"
 
 val MainClass: String = "data.app.DataTransformer"

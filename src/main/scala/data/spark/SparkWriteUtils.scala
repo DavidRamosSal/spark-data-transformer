@@ -3,6 +3,7 @@ package data.spark
 import org.apache.spark.SparkException
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
 import org.apache.spark.sql.functions.{aggregate, array, col, explode, lit, size, struct, when}
+import scala.util.control.NonFatal
 
 import data.info.{Constants, SchemaInfo, TableInfo, UnityCatalogInfo}
 import data.http.HttpUtils
@@ -38,7 +39,7 @@ object SparkWriteUtils {
             }
         }
         catch {
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while creating schema ${schema.getFullName()}: ${error.getMessage}")
                 throw error
         }
@@ -79,7 +80,7 @@ object SparkWriteUtils {
                     println(s"${logPrefix}SparkException while creating table ${table.getFullName()}: ${error.getMessage}")
                     throw error
                 }
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while creating table ${table.getFullName()}: ${error.getMessage}")
                 throw error
         }
@@ -108,13 +109,14 @@ object SparkWriteUtils {
                     println(s"${logPrefix}SparkException while checking if table ${table.getFullName()} is empty: ${error.getMessage}")
                     throw error
                 }
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while checking if table ${table.getFullName()} is empty: ${error.getMessage}")
                 throw error
         }
     }
 
-    def addNewData(spark: SparkSession, dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
+    @SuppressWarnings(Array("BooleanParameter"))
+    def addNewData(dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
         // Writes new data to a new/empty table.
         try {
             dataDF
@@ -127,12 +129,13 @@ object SparkWriteUtils {
             true
         }
         catch {
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while writing new data to table ${table.getFullName()}: ${error.getMessage}")
                 throw error
         }
     }
 
+    @SuppressWarnings(Array("BooleanParameter"))
     def updateExistingData(
         spark: SparkSession,
         existingDataDF: DataFrame,
@@ -144,18 +147,24 @@ object SparkWriteUtils {
         import spark.implicits.newStringEncoder
 
         try {
-            val completeColumnName: String = table.completeColumn.get
+            val completeColumnName: String = table.completeColumn.getOrElse("")
             val identifierColumns: Seq[String] = table.identifierColumns
 
             val existingDataCheck: Column = table.identifierColumns
-                .map(colName => col(s"${origAlias}.${colName}") === col(s"${newAlias}.${colName}"))
-                .reduce(_ && _)
-
+                .foldLeft(lit(true): Column)({
+                    case (acc, colName) =>
+                        acc && (
+                            (col(s"${origAlias}.${colName}") === col(s"${newAlias}.${colName}")) ||
+                            (col(s"${origAlias}.${colName}").isNull && col(s"${newAlias}.${colName}").isNull)
+                        )
+                })
             // check for any new non-null values in the new data
             val updateCheck: Column = newDataDF.columns
                 .filter(name => name != completeColumnName && !identifierColumns.contains(name))
-                .map(name => col(s"${newAlias}.${name}").isNotNull && col(s"${origAlias}.${name}").isNull)
-                .reduce(_ || _)
+                .foldLeft(lit(false): Column)({
+                    case (acc, name) =>
+                        acc || (col(s"${newAlias}.${name}").isNotNull && col(s"${origAlias}.${name}").isNull)
+                })
 
             // combine columns from old and new data
             val combineColumns: Array[Column] = existingDataDF.columns
@@ -171,11 +180,10 @@ object SparkWriteUtils {
             val numIdentifierColumns: Column = identifierColumns
                 .map(colName => col(colName).isNotNull)
                 .zipWithIndex
-                .map({
-                    case (condition, index) =>
-                        when(condition, 1).otherwise(0)
+                .foldLeft(lit(0): Column)({
+                    case (acc, (condition, index)) =>
+                        acc + when(condition, 1).otherwise(0)
                 })
-                .reduce(_ + _)
 
             // example data to determine the expected columns for completeColumn calculation
             val exampleDataColumns: Seq[Seq[String]] = identifierColumns
@@ -185,16 +193,17 @@ object SparkWriteUtils {
                     case (colName, index) =>
                         identifierColumns
                             .zipWithIndex
-                            .map({
-                                case (innerColName, innerIndex) =>
-                                    if (innerIndex <= index) {
-                                        col(innerColName).isNotNull
-                                    }
-                                    else {
-                                        col(innerColName).isNull
-                                    }
+                            .foldLeft(lit(true): Column)({
+                                case (acc, (innerColName, innerIndex)) =>
+                                    acc && (
+                                        if (innerIndex <= index) {
+                                            col(innerColName).isNotNull
+                                        }
+                                        else {
+                                            col(innerColName).isNull
+                                        }
+                                    )
                             })
-                            .reduce(_ && _)
                 })
                 // map the conditions to sequences of non-null column names
                 .map(
@@ -297,16 +306,15 @@ object SparkWriteUtils {
         }
 
         catch {
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while updating existing data in table ${table.getFullName()}: ${error.getMessage}")
                 throw error
         }
     }
 
+    @SuppressWarnings(Array("BooleanParameter"))
     def updateData(spark: SparkSession, dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
         // Updates existing data in table. Assumes that the table exists. Any existing data will not be overwritten.
-        val origAlias: String = "orig"
-        val newAlias: String = "new"
 
         try {
             val existingData: DataFrame = spark
@@ -315,8 +323,13 @@ object SparkWriteUtils {
                 .alias(origAlias)
 
             val existingDataCheck: Column = table.identifierColumns
-                .map(colName => col(s"${origAlias}.${colName}") === col(s"${newAlias}.${colName}"))
-                .reduce(_ && _)
+                .foldLeft(lit(true): Column)({
+                    case (acc, colName) =>
+                        acc && (
+                            (col(s"${origAlias}.${colName}") === col(s"${newAlias}.${colName}")) ||
+                            (col(s"${origAlias}.${colName}").isNull && col(s"${newAlias}.${colName}").isNull)
+                        )
+                })
 
             val rowsToInsert = dataDF
                 .alias(newAlias)
@@ -354,7 +367,7 @@ object SparkWriteUtils {
             }
         }
         catch {
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while updating data in table ${table.getFullName()}: ${error.getMessage}")
                 throw error
         }
@@ -369,12 +382,13 @@ object SparkWriteUtils {
             println(s"${logPrefix}Table ${table.getFullName()} currently has ${rowCount} rows.")
         }
         catch {
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while counting rows in table ${table.getFullName()}: ${error.getMessage}")
                 throw error
         }
     }
 
+    @SuppressWarnings(Array("BooleanParameter"))
     def storeData(
         spark: SparkSession,
         unityInfo: UnityCatalogInfo,
@@ -390,6 +404,11 @@ object SparkWriteUtils {
             val tableDataDF: DataFrame = dataDF
                 .filter(col(mainIdentifierColumn) === table.table)
 
+            if (tableDataDF.isEmpty) {
+                println(s"${logPrefix}No data to write to table ${table.getFullName()}")
+                return true
+            }
+
             val tableCheck: Boolean = createTableIfNotExists(spark, unityInfo, table, tableDataDF.limit(1))
             if (!tableCheck) {
                 println(s"${logPrefix}Failed to create or access table ${table.getFullName()}.")
@@ -397,7 +416,7 @@ object SparkWriteUtils {
             }
 
             else if (isTableEmpty(spark, table)) {
-                if (addNewData(spark, tableDataDF, table, verbose)) {
+                if (addNewData(tableDataDF, table, verbose)) {
                     println(s"${logPrefix}Data added to empty table ${table.getFullName()} successfully.")
                     if (verbose) {
                         printRowCount(spark, table)
@@ -425,7 +444,7 @@ object SparkWriteUtils {
             }
         }
         catch {
-            case error: Throwable =>
+            case NonFatal(error) =>
                 println(s"${logPrefix}Error while writing data to table ${table.getFullName()}: ${error.getMessage}")
                 throw error
         }

@@ -1,7 +1,7 @@
 package data.info
 
 
-case class UnityCatalogInfo(
+final case class UnityCatalogInfo(
     baseUrl: String,
     tokenType: String,
     token: String,

@@ -2,7 +2,7 @@ package data.info
 import data.info.SchemaInfo
 
 
-case class TableInfo(
+final case class TableInfo(
     catalog: String,
     schema: String,
     table: String,

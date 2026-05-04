@@ -9,6 +9,7 @@ import org.apache.spark.storage.StorageLevel
 object SparkMainLogic {
     val logPrefix: String = Constants.logPrefix
 
+    @SuppressWarnings(Array("BooleanParameter"))
     def main(
         spark: SparkSession,
         argumentInfo: ArgumentInfo,

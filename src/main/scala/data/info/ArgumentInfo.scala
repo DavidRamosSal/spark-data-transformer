@@ -1,7 +1,7 @@
 package data.info
 
 
-case class ArgumentInfo(
+final case class ArgumentInfo(
     dataType: String,
     dateString: String,
     inputPathBase: String,

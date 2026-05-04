@@ -1,15 +1,12 @@
 package data.transformer.procem
 
-import data.info.TableInfo
+import data.app.HelperUtils
+import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
 import data.transformer.Transformer
-import org.apache.spark.sql.{DataFrame,SparkSession}
+import org.apache.spark.sql.{Column, DataFrame,SparkSession}
 import org.apache.spark.sql.functions.{col, concat, first, get, lit, lower, split, timestamp_millis, when}
 import org.apache.spark.sql.types.DoubleType
-import data.info.ArgumentInfo
-import data.info.SchemaInfo
-import data.app.HelperUtils
-import data.info.Constants
 
 
 class PowerQualityTransformer(
@@ -55,7 +52,7 @@ class PowerQualityTransformer(
                 completeColumn,
                 measurementNames
                     .map(name => col(name).isNotNull)
-                    .reduce(_ && _)
+                    .foldLeft(lit(true): Column)(_ && _)
             )
     }
 

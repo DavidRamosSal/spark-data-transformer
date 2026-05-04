@@ -1,7 +1,7 @@
 package data.info
 
 
-case class SchemaInfo(
+final case class SchemaInfo(
     catalog: String,
     schema: String,
 ) {

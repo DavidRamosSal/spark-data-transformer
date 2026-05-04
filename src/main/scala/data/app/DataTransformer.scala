@@ -5,6 +5,7 @@ import data.spark.{SparkMainLogic, SparkSessionUtils}
 import org.apache.spark.sql.SparkSession
 
 
+@SuppressWarnings(Array("CatchException"))  // catch all exceptions
 object DataTransformer extends App {
     private val logPrefix: String = Constants.logPrefix
 
@@ -16,6 +17,7 @@ object DataTransformer extends App {
         SparkInfo(envInfo.sparkHost, envInfo.sparkPort),
         unityInfo
     )
+
     try {
         val check: Boolean = SparkMainLogic.main(
             spark,

@@ -25,7 +25,6 @@ object HelperUtils {
             Constants.ucUrlEnvVar -> environmentInfo.ucUrl,
             Constants.ucTokenEnvVar -> environmentInfo.ucToken,
             Constants.ucCatalogEnvVar -> environmentInfo.ucCatalog,
-            Constants.ucSchemaEnvVar -> environmentInfo.ucSchema,
         )
             .filter({case (_, value) => value == null || value.isEmpty})
             .map({case (name, _) => name})
@@ -59,7 +58,6 @@ object HelperUtils {
             case _ => Constants.defaultTokenType
         }
         val ucCatalog: String = System.getenv(Constants.ucCatalogEnvVar)
-        val ucSchema: String = System.getenv(Constants.ucSchemaEnvVar)
         val fullRowCount: Boolean = System.getenv(Constants.verboseRowCountEnvVar) match {
             case "true" => true
             case "false" => false
@@ -83,7 +81,6 @@ object HelperUtils {
             ucToken = ucToken,
             ucTokenType = ucTokenType,
             ucCatalog = ucCatalog,
-            ucSchema = ucSchema,
             fullRowCount = fullRowCount
         )
 
@@ -93,7 +90,7 @@ object HelperUtils {
 
     def printHelp(): Unit = {
         println(s"${logPrefix}Usage: DataTransformer <data-type> <date-string> <input-path> (optional arguments)")
-        println(s"${logPrefix}  <data-type> : Type of data to process (${Constants.procemPowerQualityType})")
+        println(s"${logPrefix}  <data-type> : Type of data to process (${Constants.supportedTypes.mkString(", ")})")
         println(s"${logPrefix}  <date-string> : Date string in format YYYY-MM-DD")
         println(s"${logPrefix}  <input-path>  : Path to input CSV files")
         println(s"${logPrefix}  (optional arguments) : Additional arguments for specific data types (e.g. metadata path)")
@@ -104,7 +101,6 @@ object HelperUtils {
         println(s"${logPrefix}- UC_URL: URL for Unity Catalog server (e.g. 'http://127.0.0.1:8080')")
         println(s"${logPrefix}- UC_TOKEN : Access token for Unity Catalog")
         println(s"${logPrefix}- UC_CATALOG : Catalog name for Unity Catalog")
-        println(s"${logPrefix}- UC_SCHEMA : Schema name for Unity Catalog")
         println(s"${logPrefix}- UC_TABLE : Table name for Unity Catalog")
         println()
         println(s"${logPrefix}The following environment variables are optional:")

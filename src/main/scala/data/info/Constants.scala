@@ -5,6 +5,11 @@ object Constants {
     val logPrefix: String = "DataTransformer: "
 
     val procemPowerQualityType: String = "procem-power-quality"
+    val sechaPowerQualityType: String = "secha-power-quality"
+    val supportedTypes: Seq[String] = Seq(
+        procemPowerQualityType,
+        sechaPowerQualityType
+    )
 
     val sparkHostEnvVar: String = "SPARK_HOST"
     val sparkPortEnvVar: String = "SPARK_PORT"
@@ -12,7 +17,6 @@ object Constants {
     val ucTokenEnvVar: String = "UC_TOKEN"
     val ucTokenTypeEnvVar: String = "UC_TOKEN_TYPE"
     val ucCatalogEnvVar: String = "UC_CATALOG"
-    val ucSchemaEnvVar: String = "UC_SCHEMA"
     val verboseRowCountEnvVar: String = "VERBOSE_ROW_COUNT"
 
     val comma: String = ","

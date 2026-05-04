@@ -1,0 +1,30 @@
+{
+    "files.watcherExclude": {
+        "**/.bloop": true,
+        "**/.metals": true,
+        "**/.scala-build": true,
+        "**/target": true
+    },
+    "files.exclude": {
+        "**/.bloop": true,
+        "**/.metals": true,
+        "**/.scala-build": true,
+        "**/target": true
+    },
+    "search.exclude": {
+        "**/.bloop": true,
+        "**/.metals": true,
+        "**/.scala-build": true,
+        "**/target": true
+    },
+    "files.eol": "\n",
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true,
+    "editor.detectIndentation": false,
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4,
+    "[scala]": {
+        "editor.defaultFormatter": "scalameta.metals",
+        "editor.formatOnSave": true
+    }
+}

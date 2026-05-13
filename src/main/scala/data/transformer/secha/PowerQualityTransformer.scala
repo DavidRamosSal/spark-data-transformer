@@ -28,10 +28,6 @@ class PowerQualityTransformer(
                     mainDataDF
             }
         )
-            .withColumn(
-                completeColumn,
-                lit(true)
-            ) // all data rows are always considered complete
     }
 
     override def getSources(dateString: String): Seq[String] = {
@@ -57,7 +53,7 @@ class PowerQualityTransformer(
             table = sourceName,
             comment = Some(tableCreationComment),
             identifierColumns = identifierColumns,
-            completeColumn = Some(completeColumn)
+            completeColumn = None
         )
     }
 
@@ -600,7 +596,6 @@ class PowerQualityTransformer(
 
     private val identifierColumns: Seq[String] =
         Seq(sourceColumn, timestampColumn, eventIdColumn)
-    private val completeColumn: String = "complete"
 
     private val tableCreationComment: String =
         "Power quality measurements from Electrix API."

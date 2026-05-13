@@ -105,7 +105,7 @@ object HelperUtils {
         )
         println(s"${logPrefix}  <input-path>  : Path to input CSV files")
         println(
-            s"${logPrefix}  (optional arguments) : Additional arguments for specific data types (e.g. metadata path)"
+            s"${logPrefix}  (additional arguments) : Additional arguments for specific data types (e.g. metadata path)"
         )
         println()
         println(

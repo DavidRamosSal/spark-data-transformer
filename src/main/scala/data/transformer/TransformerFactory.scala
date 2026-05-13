@@ -14,8 +14,21 @@ object TransformerFactory {
         argumentInfo: ArgumentInfo,
         catalogName: String
     ): Transformer = {
+        def printHelpAndExit(transformerObject: TransformerHelp): Unit = {
+            HelperUtils.printHelp() // For the general help about the application
+            transformerObject.printTransformerHelp()
+            System.exit(0)
+        }
+
+        def possiblyPrintHelpAndExit(transformerObject: TransformerHelp): Unit = {
+            if (argumentInfo.otherArgs.length == 1 && argumentInfo.otherArgs.headOption.contains("--help")) {
+                printHelpAndExit(transformerObject)
+            }
+        }
+
         val transformer: Option[Transformer] = argumentInfo.dataType match {
-            case Constants.procemPowerQualityType =>
+            case Constants.procemPowerQualityType => {
+                possiblyPrintHelpAndExit(ProcemPowerQualityTransformer)
                 Some(
                     ProcemPowerQualityTransformer(
                         spark,
@@ -23,7 +36,9 @@ object TransformerFactory {
                         catalogName
                     )
                 )
-            case Constants.sechaPowerQualityType =>
+            }
+            case Constants.sechaPowerQualityType => {
+                possiblyPrintHelpAndExit(SechaPowerQualityTransformer)
                 Some(
                     SechaPowerQualityTransformer(
                         spark,
@@ -31,6 +46,7 @@ object TransformerFactory {
                         catalogName
                     )
                 )
+            }
             case _ => None
         }
 

@@ -1,9 +1,8 @@
 #!/bin/bash
 
-set -e
-
 CURRENT_DIR=$(pwd)
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+ENV_FILE=${SCRIPT_DIR}/.env
 
 LOG_FILE_CURRENT=$(pwd)/data-transformer-output.log
 LOG_FILE_HISTORY=$(pwd)/data-transformer-history.log
@@ -12,11 +11,11 @@ BUILD_SBT_FILE=${SCRIPT_DIR}/build.sbt
 LOG_IDENTIFIER=$(cat ${CONSTANTS_FILE} | grep "logPrefix" | cut --delimiter '"' --fields 2)
 
 # Use build.sbt to extract required information
-MAIN_CLASS=$(cat ${BUILD_SBT_FILE} | grep "MainClass: String" | cut --delimiter '"' --fields 2)
-SCALA_VERSION=$(cat ${BUILD_SBT_FILE} | grep "scalaVersion :=" | cut --delimiter '"' --fields 2 | cut --delimiter '.' --fields 1,2)
-APP_NAME=$(cat ${BUILD_SBT_FILE} | grep "name :=" | cut --delimiter '"' --fields 2)
-APP_VERSION=$(cat ${BUILD_SBT_FILE} | grep "version :=" | cut --delimiter '"' --fields 2)
-COMPILE_TARGET=./target/scala-${SCALA_VERSION}/${APP_NAME}-${APP_VERSION}.jar
+MAIN_CLASS=$(cat ${BUILD_SBT_FILE} | grep "MainClass" --max-count=1 | cut --delimiter '"' --fields 2)
+SCALA_VERSION=$(cat ${BUILD_SBT_FILE} | grep "scalaVersion" --max-count=1 | grep ":=" | cut --delimiter '"' --fields 2 | cut --delimiter '.' --fields 1,2)
+APP_NAME=$(cat ${BUILD_SBT_FILE} | grep "name" --max-count=1 | grep ":=" | cut --delimiter '"' --fields 2)
+APP_VERSION=$(cat ${BUILD_SBT_FILE} | grep "version" --max-count=1 | grep ":=" | cut --delimiter '"' --fields 2)
+COMPILE_TARGET=${SCRIPT_DIR}/target/scala-${SCALA_VERSION}/${APP_NAME}-${APP_VERSION}.jar
 
 cd ${SCRIPT_DIR}
 
@@ -24,6 +23,18 @@ cd ${SCRIPT_DIR}
 if [ ! -f ${COMPILE_TARGET} ]
 then
     bash compile_app.sh
+    RETURN_CODE=$?
+    if [ ${RETURN_CODE} -ne 0 ]
+    then
+        echo "Compilation failed with return code ${RETURN_CODE}. Exiting."
+        exit ${RETURN_CODE}
+    fi
+fi
+
+if [ ! -f ${ENV_FILE} ]
+then
+    echo "Environment file not found at ${ENV_FILE}. Exiting."
+    exit 1
 fi
 
 # export environment variables from .env file

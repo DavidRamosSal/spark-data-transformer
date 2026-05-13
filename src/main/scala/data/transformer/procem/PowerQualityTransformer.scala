@@ -3,7 +3,7 @@ package data.transformer.procem
 import data.app.HelperUtils
 import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
-import data.transformer.Transformer
+import data.transformer.{Transformer, TransformerHelp}
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
 import org.apache.spark.sql.functions.{col, concat, first, get, lit, lower, split, timestamp_millis, when}
 import org.apache.spark.sql.types.DoubleType
@@ -145,12 +145,12 @@ class PowerQualityTransformer(
         "Power quality measurements from a ProCem data source."
 }
 
-object PowerQualityTransformer {
+object PowerQualityTransformer extends TransformerHelp {
     val logPrefix: String = Constants.logPrefix
 
     def printTransformerHelp(): Unit = {
         println(
-            s"${logPrefix}PowerQualityTransformer expects the following additional arguments:"
+            s"${logPrefix}ProCem PowerQualityTransformer expects the following additional arguments:"
         )
         println(
             s"${logPrefix}- metadataPath: Path to the metadata files, e.g. \"s3://bucket/path/to/metadata\""

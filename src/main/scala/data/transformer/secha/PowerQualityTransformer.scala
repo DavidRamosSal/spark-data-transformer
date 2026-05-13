@@ -3,7 +3,7 @@ package data.transformer.secha
 import data.app.HelperUtils
 import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.secha.ElectrixInfo
-import data.transformer.Transformer
+import data.transformer.{Transformer, TransformerHelp}
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
 import org.apache.spark.sql.functions.{col, concat, lit}
 import org.apache.spark.sql.types.{IntegerType, DoubleType, LongType, StringType}
@@ -606,8 +606,14 @@ class PowerQualityTransformer(
         "Power quality measurements from Electrix API."
 }
 
-object PowerQualityTransformer {
+object PowerQualityTransformer extends TransformerHelp {
     val logPrefix: String = Constants.logPrefix
+
+    def printTransformerHelp(): Unit = {
+        println(
+            s"${logPrefix}SECHA PowerQualityTransformer does not expect any additional arguments."
+        )
+    }
 
     def apply(
         spark: SparkSession,
@@ -621,6 +627,7 @@ object PowerQualityTransformer {
                 s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
             )
             HelperUtils.printHelp()
+            printTransformerHelp()
             System.exit(1)
         }
 

@@ -8,16 +8,15 @@ import org.apache.spark.sql.{Column, DataFrame, SparkSession}
 import org.apache.spark.sql.functions.{col, concat, lit}
 import org.apache.spark.sql.types.{IntegerType, DoubleType, LongType, StringType}
 
-
 class PowerQualityTransformer(
     spark: SparkSession,
-    electrixInfo: ElectrixInfo,
+    electrixInfo: ElectrixInfo
 ) extends Transformer {
     import spark.implicits.newStringEncoder
 
     override def getData(dateString: String): DataFrame = {
         val eventDataExists: Boolean = checkEventData(dateString)
-        val mainDataDF: DataFrame = getMainData(dateString)
+        val mainDataDF: DataFrame    = getMainData(dateString)
 
         // Combine main data with event data if it exists
         (
@@ -29,12 +28,14 @@ class PowerQualityTransformer(
                     mainDataDF
             }
         )
-            .withColumn(completeColumn, lit(true))  // all data rows are always considered complete
+            .withColumn(
+                completeColumn,
+                lit(true)
+            ) // all data rows are always considered complete
     }
 
     override def getSources(dateString: String): Seq[String] = {
-        spark
-            .read
+        spark.read
             .schema(Schemas.deviceSchema)
             .option("header", true)
             .option("delimiter", ",")
@@ -56,10 +57,9 @@ class PowerQualityTransformer(
             table = sourceName,
             comment = Some(tableCreationComment),
             identifierColumns = identifierColumns,
-            completeColumn = Some(completeColumn),
+            completeColumn = Some(completeColumn)
         )
     }
-
 
     private def getInputPathDevice(dateString: String): String = {
         s"${electrixInfo.inputPathBase}/${dateString}_devices.csv"
@@ -78,8 +78,7 @@ class PowerQualityTransformer(
     }
 
     private def getMainData(dateString: String): DataFrame = {
-        spark
-            .read
+        spark.read
             .schema(Schemas.dataSchema)
             .option("header", true)
             .option("delimiter", ",")
@@ -328,13 +327,12 @@ class PowerQualityTransformer(
                 col("rec_no"),
                 col("dl1"),
                 col("dl2"),
-                col("dl3"),
+                col("dl3")
             )
     }
 
     private def checkEventData(dateString: String): Boolean = {
-        val eventDataColumns: Int = spark
-            .read
+        val eventDataColumns: Int = spark.read
             .csv(getInputPathEventData(dateString))
             .columns
             .length
@@ -343,8 +341,7 @@ class PowerQualityTransformer(
     }
 
     private def getEventData(dateString: String): DataFrame = {
-        spark
-            .read
+        spark.read
             .schema(Schemas.eventDataSchema)
             .option("header", true)
             .option("delimiter", ",")
@@ -593,20 +590,21 @@ class PowerQualityTransformer(
                 lit(null).cast(IntegerType).alias("rec_no"),
                 col("TDUL1").alias("dl1"),
                 col("TDUL2").alias("dl2"),
-                col("TDUL3").alias("dl3"),
+                col("TDUL3").alias("dl3")
             )
     }
 
-    private val sourceColumn: String = "device_id"
-    private val eventIdColumn: String = "event_id"
+    private val sourceColumn: String    = "device_id"
+    private val eventIdColumn: String   = "event_id"
     private val timestampColumn: String = "timestamp"
 
-    private val identifierColumns: Seq[String] = Seq(sourceColumn, timestampColumn, eventIdColumn)
+    private val identifierColumns: Seq[String] =
+        Seq(sourceColumn, timestampColumn, eventIdColumn)
     private val completeColumn: String = "complete"
 
-    private val tableCreationComment: String = "Power quality measurements from Electrix API."
+    private val tableCreationComment: String =
+        "Power quality measurements from Electrix API."
 }
-
 
 object PowerQualityTransformer {
     val logPrefix: String = Constants.logPrefix
@@ -619,7 +617,9 @@ object PowerQualityTransformer {
         val expectedOtherArgsCount: Int = 0
 
         if (argumentInfo.otherArgs.length != expectedOtherArgsCount) {
-            println(s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}")
+            println(
+                s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
+            )
             HelperUtils.printHelp()
             System.exit(1)
         }

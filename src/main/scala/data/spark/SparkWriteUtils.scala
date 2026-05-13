@@ -8,12 +8,11 @@ import scala.util.control.NonFatal
 import data.info.{Constants, SchemaInfo, TableInfo, UnityCatalogInfo}
 import data.http.HttpUtils
 
-
 object SparkWriteUtils {
     val logPrefix: String = Constants.logPrefix
 
-    val origAlias: String = "orig"
-    val newAlias: String = "new"
+    val origAlias: String       = "orig"
+    val newAlias: String        = "new"
     val updateTableName: String = "updated_data"
 
     def createSchemaIfNotExists(
@@ -24,23 +23,28 @@ object SparkWriteUtils {
         // Creates the schema in Unity Catalog via REST if it does not already exist.
         try {
             if (!spark.catalog.databaseExists(schema.schema)) {
-                println(s"${logPrefix}Creating schema ${schema.getFullName()} in Unity Catalog")
-                if (HttpUtils.createSchema(unityInfo, schema)){
-                    println(s"${logPrefix}Schema ${schema.getFullName()} created successfully.")
+                println(
+                    s"${logPrefix}Creating schema ${schema.getFullName()} in Unity Catalog"
+                )
+                if (HttpUtils.createSchema(unityInfo, schema)) {
+                    println(
+                        s"${logPrefix}Schema ${schema.getFullName()} created successfully."
+                    )
                     true
-                }
-                else {
-                    println(s"${logPrefix}Failed to create schema ${schema.getFullName()}.")
+                } else {
+                    println(
+                        s"${logPrefix}Failed to create schema ${schema.getFullName()}."
+                    )
                     false
                 }
-            }
-            else {
+            } else {
                 true
             }
-        }
-        catch {
+        } catch {
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while creating schema ${schema.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while creating schema ${schema.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }
@@ -55,33 +59,43 @@ object SparkWriteUtils {
         try {
             if (!spark.catalog.tableExists(table.getFullName())) {
                 createSchemaIfNotExists(spark, unityInfo, table.getSchemaInfo())
-                println(s"${logPrefix}Creating table ${table.getFullName()} in Unity Catalog")
+                println(
+                    s"${logPrefix}Creating table ${table.getFullName()} in Unity Catalog"
+                )
                 if (HttpUtils.createTable(unityInfo, table, exampleDF)) {
-                    println(s"${logPrefix}Table ${table.getFullName()} created successfully.")
+                    println(
+                        s"${logPrefix}Table ${table.getFullName()} created successfully."
+                    )
                     true
-                }
-                else {
-                    println(s"${logPrefix}Failed to create table ${table.getFullName()}.")
+                } else {
+                    println(
+                        s"${logPrefix}Failed to create table ${table.getFullName()}."
+                    )
                     false
                 }
-            }
-            else {
-                println(s"${logPrefix}Table ${table.getFullName()} already exists.")
+            } else {
+                println(
+                    s"${logPrefix}Table ${table.getFullName()} already exists."
+                )
                 true
             }
-        }
-        catch {
+        } catch {
             case error: SparkException =>
                 if (error.getMessage().contains("DELTA_PATH_DOES_NOT_EXIST")) {
-                    println(s"${logPrefix}Table ${table.getFullName()} likely exists in Unity Catalog but storage location does not exist yet. Assuming new data can be written to the table.")
+                    println(
+                        s"${logPrefix}Table ${table.getFullName()} likely exists in Unity Catalog but storage location does not exist yet. Assuming new data can be written to the table."
+                    )
                     true
-                }
-                else {
-                    println(s"${logPrefix}SparkException while creating table ${table.getFullName()}: ${error.getMessage}")
+                } else {
+                    println(
+                        s"${logPrefix}SparkException while creating table ${table.getFullName()}: ${error.getMessage}"
+                    )
                     throw error
                 }
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while creating table ${table.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while creating table ${table.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }
@@ -92,31 +106,38 @@ object SparkWriteUtils {
     ): Boolean = {
         // Checks if the table is empty by querying for a single record.
         try {
-            spark
-                .read
+            spark.read
                 .table(table.getFullName())
                 .head(1)
                 .headOption
                 .isEmpty
-        }
-        catch {
+        } catch {
             case error: SparkException =>
                 if (error.getMessage().contains("DELTA_TABLE_NOT_FOUND")) {
-                    println(s"${logPrefix}Table ${table.getFullName()} likely exists in Unity Catalog but storage location does not exist yet. Assuming new data can be written to the table.")
+                    println(
+                        s"${logPrefix}Table ${table.getFullName()} likely exists in Unity Catalog but storage location does not exist yet. Assuming new data can be written to the table."
+                    )
                     true
-                }
-                else {
-                    println(s"${logPrefix}SparkException while checking if table ${table.getFullName()} is empty: ${error.getMessage}")
+                } else {
+                    println(
+                        s"${logPrefix}SparkException while checking if table ${table.getFullName()} is empty: ${error.getMessage}"
+                    )
                     throw error
                 }
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while checking if table ${table.getFullName()} is empty: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while checking if table ${table.getFullName()} is empty: ${error.getMessage}"
+                )
                 throw error
         }
     }
 
     @SuppressWarnings(Array("BooleanParameter"))
-    def addNewData(dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
+    def addNewData(
+        dataDF: DataFrame,
+        table: TableInfo,
+        verbose: Boolean
+    ): Boolean = {
         // Writes new data to a new/empty table.
         try {
             dataDF
@@ -124,13 +145,16 @@ object SparkWriteUtils {
                 .append()
 
             if (verbose) {
-                println(s"${logPrefix}${dataDF.count()} rows added to table ${table.getFullName()} successfully.")
+                println(
+                    s"${logPrefix}${dataDF.count()} rows added to table ${table.getFullName()} successfully."
+                )
             }
             true
-        }
-        catch {
+        } catch {
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while writing new data to table ${table.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while writing new data to table ${table.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }
@@ -147,67 +171,75 @@ object SparkWriteUtils {
         import spark.implicits.newStringEncoder
 
         try {
-            val completeColumnName: String = table.completeColumn.getOrElse("")
+            val completeColumnName: String     = table.completeColumn.getOrElse("")
             val identifierColumns: Seq[String] = table.identifierColumns
 
             val existingDataCheck: Column = table.identifierColumns
-                .foldLeft(lit(true): Column)({
-                    case (acc, colName) =>
-                        acc && (
-                            (col(s"${origAlias}.${colName}") === col(s"${newAlias}.${colName}")) ||
-                            (col(s"${origAlias}.${colName}").isNull && col(s"${newAlias}.${colName}").isNull)
-                        )
+                .foldLeft(lit(true): Column)({ case (acc, colName) =>
+                    acc && (
+                        (col(s"${origAlias}.${colName}") === col(
+                            s"${newAlias}.${colName}"
+                        )) ||
+                            (col(s"${origAlias}.${colName}").isNull && col(
+                                s"${newAlias}.${colName}"
+                            ).isNull)
+                    )
                 })
             // check for any new non-null values in the new data
             val updateCheck: Column = newDataDF.columns
-                .filter(name => name != completeColumnName && !identifierColumns.contains(name))
-                .foldLeft(lit(false): Column)({
-                    case (acc, name) =>
-                        acc || (col(s"${newAlias}.${name}").isNotNull && col(s"${origAlias}.${name}").isNull)
+                .filter(name =>
+                    name != completeColumnName && !identifierColumns.contains(
+                        name
+                    )
+                )
+                .foldLeft(lit(false): Column)({ case (acc, name) =>
+                    acc || (col(s"${newAlias}.${name}").isNotNull && col(
+                        s"${origAlias}.${name}"
+                    ).isNull)
                 })
 
             // combine columns from old and new data
             val combineColumns: Array[Column] = existingDataDF.columns
-                .filter(name => name != completeColumnName && !identifierColumns.contains(name))
-                .map(
-                    name =>
-                        when(col(s"${origAlias}.${name}").isNotNull, col(s"${origAlias}.${name}"))
-                            .otherwise(col(s"${newAlias}.${name}"))
-                            .alias(name)
+                .filter(name =>
+                    name != completeColumnName && !identifierColumns.contains(
+                        name
+                    )
+                )
+                .map(name =>
+                    when(
+                        col(s"${origAlias}.${name}").isNotNull,
+                        col(s"${origAlias}.${name}")
+                    )
+                        .otherwise(col(s"${newAlias}.${name}"))
+                        .alias(name)
                 )
 
             // helper to determine the number of non-null identifier columns
             val numIdentifierColumns: Column = identifierColumns
                 .map(colName => col(colName).isNotNull)
                 .zipWithIndex
-                .foldLeft(lit(0): Column)({
-                    case (acc, (condition, index)) =>
-                        acc + when(condition, 1).otherwise(0)
+                .foldLeft(lit(0): Column)({ case (acc, (condition, index)) =>
+                    acc + when(condition, 1).otherwise(0)
                 })
 
             // example data to determine the expected columns for completeColumn calculation
-            val exampleDataColumns: Seq[Seq[String]] = identifierColumns
-                .zipWithIndex
-                // create conditions for relevant combinations of non-null identifier columns
-                .map({
-                    case (colName, index) =>
-                        identifierColumns
-                            .zipWithIndex
-                            .foldLeft(lit(true): Column)({
-                                case (acc, (innerColName, innerIndex)) =>
-                                    acc && (
-                                        if (innerIndex <= index) {
-                                            col(innerColName).isNotNull
-                                        }
-                                        else {
-                                            col(innerColName).isNull
-                                        }
-                                    )
+            val exampleDataColumns: Seq[Seq[String]] =
+                identifierColumns.zipWithIndex
+                    // create conditions for relevant combinations of non-null identifier columns
+                    .map({ case (colName, index) =>
+                        identifierColumns.zipWithIndex
+                            .foldLeft(lit(true): Column)({ case (acc, (innerColName, innerIndex)) =>
+                                acc && (
+                                    if (innerIndex <= index) {
+                                        col(innerColName).isNotNull
+                                    } else {
+                                        col(innerColName).isNull
+                                    }
+                                )
                             })
-                })
-                // map the conditions to sequences of non-null column names
-                .map(
-                    condition => {
+                    })
+                    // map the conditions to sequences of non-null column names
+                    .map(condition => {
                         val exampleData: DataFrame = existingDataDF
                             .union(newDataDF)
                             .filter(col(completeColumnName) && condition)
@@ -216,13 +248,19 @@ object SparkWriteUtils {
                             .select(
                                 array(
                                     exampleData.columns
-                                        .filter(name => name != completeColumnName && !identifierColumns.contains(name))
+                                        .filter(name =>
+                                            name != completeColumnName && !identifierColumns
+                                                .contains(name)
+                                        )
                                         .map(name =>
                                             struct(
                                                 lit(name).alias("name"),
-                                                col(name).isNotNull.alias("is_not_null")
+                                                col(name).isNotNull.alias(
+                                                    "is_not_null"
+                                                )
                                             )
-                                        ).toIndexedSeq: _*
+                                        )
+                                        .toIndexedSeq: _*
                                 ).alias("columns")
                             )
                             .withColumn("column", explode(col("columns")))
@@ -231,8 +269,7 @@ object SparkWriteUtils {
                             .as[String]
                             .collect()
                             .toSeq
-                    }
-                )
+                    })
 
             val nonCompleteExistingData: DataFrame = existingDataDF
                 .filter(!col(completeColumnName))
@@ -245,26 +282,31 @@ object SparkWriteUtils {
                 .select(
                     (
                         identifierColumns.map(name => col(s"${newAlias}.${name}").alias(name)) ++
-                        combineColumns
+                            combineColumns
                     ): _*
                 )
                 .withColumn(
                     "example_columns",
                     explode(
                         array(
-                            exampleDataColumns
-                                .zipWithIndex
-                                .map({
-                                    case (columns, index) =>
-                                        struct(
-                                            lit(index + 1).alias("identifier_count"),
-                                            array(columns.map(lit): _*).alias("columns")
-                                        )
+                            exampleDataColumns.zipWithIndex
+                                .map({ case (columns, index) =>
+                                    struct(
+                                        lit(index + 1).alias(
+                                            "identifier_count"
+                                        ),
+                                        array(columns.map(lit): _*)
+                                            .alias("columns")
+                                    )
                                 }): _*
                         )
                     )
                 )
-                .filter(numIdentifierColumns === col("example_columns.identifier_count"))
+                .filter(
+                    numIdentifierColumns === col(
+                        "example_columns.identifier_count"
+                    )
+                )
                 .withColumn(
                     completeColumnName,
                     when(
@@ -280,13 +322,13 @@ object SparkWriteUtils {
                 )
                 .drop("example_columns")
 
-
             if (rowsToUpdate.isEmpty) {
                 true
-            }
-            else {
+            } else {
                 if (verbose) {
-                    println(s"${logPrefix}${rowsToUpdate.count()} rows will be updated in table ${table.getFullName()} with new information")
+                    println(
+                        s"${logPrefix}${rowsToUpdate.count()} rows will be updated in table ${table.getFullName()} with new information"
+                    )
                 }
 
                 rowsToUpdate.createOrReplaceTempView(updateTableName)
@@ -303,32 +345,39 @@ object SparkWriteUtils {
 
                 true
             }
-        }
-
-        catch {
+        } catch {
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while updating existing data in table ${table.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while updating existing data in table ${table.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }
 
     @SuppressWarnings(Array("BooleanParameter"))
-    def updateData(spark: SparkSession, dataDF: DataFrame, table: TableInfo, verbose: Boolean): Boolean = {
+    def updateData(
+        spark: SparkSession,
+        dataDF: DataFrame,
+        table: TableInfo,
+        verbose: Boolean
+    ): Boolean = {
         // Updates existing data in table. Assumes that the table exists. Any existing data will not be overwritten.
 
         try {
-            val existingData: DataFrame = spark
-                .read
+            val existingData: DataFrame = spark.read
                 .table(table.getFullName())
                 .alias(origAlias)
 
             val existingDataCheck: Column = table.identifierColumns
-                .foldLeft(lit(true): Column)({
-                    case (acc, colName) =>
-                        acc && (
-                            (col(s"${origAlias}.${colName}") === col(s"${newAlias}.${colName}")) ||
-                            (col(s"${origAlias}.${colName}").isNull && col(s"${newAlias}.${colName}").isNull)
-                        )
+                .foldLeft(lit(true): Column)({ case (acc, colName) =>
+                    acc && (
+                        (col(s"${origAlias}.${colName}") === col(
+                            s"${newAlias}.${colName}"
+                        )) ||
+                            (col(s"${origAlias}.${colName}").isNull && col(
+                                s"${newAlias}.${colName}"
+                            ).isNull)
+                    )
                 })
 
             val rowsToInsert = dataDF
@@ -340,7 +389,9 @@ object SparkWriteUtils {
                 )
 
             if (verbose) {
-                println(s"${logPrefix}${rowsToInsert.count()} rows will be appended to table ${table.getFullName()}")
+                println(
+                    s"${logPrefix}${rowsToInsert.count()} rows will be appended to table ${table.getFullName()}"
+                )
             }
 
             rowsToInsert
@@ -348,42 +399,57 @@ object SparkWriteUtils {
                 .append()
 
             if (table.completeColumn.nonEmpty) {
-                if (updateExistingData(spark, existingData, dataDF, table, verbose)) {
+                if (
+                    updateExistingData(
+                        spark,
+                        existingData,
+                        dataDF,
+                        table,
+                        verbose
+                    )
+                ) {
                     if (verbose) {
-                        println(s"${logPrefix}Data updated in table ${table.getFullName()} successfully.")
+                        println(
+                            s"${logPrefix}Data updated in table ${table.getFullName()} successfully."
+                        )
                     }
                     true
-                }
-                else {
-                    println(s"${logPrefix}Failed to update data in table ${table.getFullName()}.")
+                } else {
+                    println(
+                        s"${logPrefix}Failed to update data in table ${table.getFullName()}."
+                    )
                     false
                 }
-            }
-            else {
+            } else {
                 if (verbose) {
-                    println(s"${logPrefix}Table ${table.getFullName()} does not have a complete column defined. Skipping update of existing data.")
+                    println(
+                        s"${logPrefix}Table ${table.getFullName()} does not have a complete column defined. Skipping update of existing data."
+                    )
                 }
                 true
             }
-        }
-        catch {
+        } catch {
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while updating data in table ${table.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while updating data in table ${table.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }
 
     def printRowCount(spark: SparkSession, table: TableInfo): Unit = {
         try {
-            val rowCount: Long = spark
-                .read
+            val rowCount: Long = spark.read
                 .table(table.getFullName())
                 .count()
-            println(s"${logPrefix}Table ${table.getFullName()} currently has ${rowCount} rows.")
-        }
-        catch {
+            println(
+                s"${logPrefix}Table ${table.getFullName()} currently has ${rowCount} rows."
+            )
+        } catch {
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while counting rows in table ${table.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while counting rows in table ${table.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }
@@ -397,55 +463,70 @@ object SparkWriteUtils {
         verbose: Boolean
     ): Boolean = {
         try {
-            val mainIdentifierColumn: String = table.identifierColumns.headOption.getOrElse {
-                throw new RuntimeException(s"Table ${table.getFullName()} does not have any identifier columns defined.")
-            }
+            val mainIdentifierColumn: String =
+                table.identifierColumns.headOption.getOrElse {
+                    throw new RuntimeException(
+                        s"Table ${table.getFullName()} does not have any identifier columns defined."
+                    )
+                }
 
             val tableDataDF: DataFrame = dataDF
                 .filter(col(mainIdentifierColumn) === table.table)
 
             if (tableDataDF.isEmpty) {
-                println(s"${logPrefix}No data to write to table ${table.getFullName()}")
+                println(
+                    s"${logPrefix}No data to write to table ${table.getFullName()}"
+                )
                 return true
             }
 
-            val tableCheck: Boolean = createTableIfNotExists(spark, unityInfo, table, tableDataDF.limit(1))
+            val tableCheck: Boolean = createTableIfNotExists(
+                spark,
+                unityInfo,
+                table,
+                tableDataDF.limit(1)
+            )
             if (!tableCheck) {
-                println(s"${logPrefix}Failed to create or access table ${table.getFullName()}.")
+                println(
+                    s"${logPrefix}Failed to create or access table ${table.getFullName()}."
+                )
                 false
-            }
-
-            else if (isTableEmpty(spark, table)) {
+            } else if (isTableEmpty(spark, table)) {
                 if (addNewData(tableDataDF, table, verbose)) {
-                    println(s"${logPrefix}Data added to empty table ${table.getFullName()} successfully.")
+                    println(
+                        s"${logPrefix}Data added to empty table ${table.getFullName()} successfully."
+                    )
                     if (verbose) {
                         printRowCount(spark, table)
                     }
                     true
-                }
-                else {
-                    println(s"${logPrefix}Failed to add data to empty table ${table.getFullName()}.")
+                } else {
+                    println(
+                        s"${logPrefix}Failed to add data to empty table ${table.getFullName()}."
+                    )
                     false
                 }
-            }
-
-            else {
+            } else {
                 if (updateData(spark, tableDataDF, table, verbose)) {
-                    println(s"${logPrefix}Data updated in existing table ${table.getFullName()} successfully.")
+                    println(
+                        s"${logPrefix}Data updated in existing table ${table.getFullName()} successfully."
+                    )
                     if (verbose) {
                         printRowCount(spark, table)
                     }
                     true
-                }
-                else {
-                    println(s"${logPrefix}Failed to update data in existing table ${table.getFullName()}.")
+                } else {
+                    println(
+                        s"${logPrefix}Failed to update data in existing table ${table.getFullName()}."
+                    )
                     false
                 }
             }
-        }
-        catch {
+        } catch {
             case NonFatal(error) =>
-                println(s"${logPrefix}Error while writing data to table ${table.getFullName()}: ${error.getMessage}")
+                println(
+                    s"${logPrefix}Error while writing data to table ${table.getFullName()}: ${error.getMessage}"
+                )
                 throw error
         }
     }

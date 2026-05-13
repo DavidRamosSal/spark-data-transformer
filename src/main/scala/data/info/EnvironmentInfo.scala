@@ -1,6 +1,5 @@
 package data.info
 
-
 final case class EnvironmentInfo(
     sparkHost: String,
     sparkPort: Int,
@@ -8,5 +7,5 @@ final case class EnvironmentInfo(
     ucToken: String,
     ucTokenType: String,
     ucCatalog: String,
-    fullRowCount: Boolean,
+    fullRowCount: Boolean
 )

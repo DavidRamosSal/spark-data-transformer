@@ -1,14 +1,13 @@
 package data.info
 import data.info.SchemaInfo
 
-
 final case class TableInfo(
     catalog: String,
     schema: String,
     table: String,
     comment: Option[String],
     identifierColumns: Seq[String],
-    completeColumn: Option[String],
+    completeColumn: Option[String]
 ) {
     def getFullName(): String = {
         s"${catalog}.${schema}.${table}"

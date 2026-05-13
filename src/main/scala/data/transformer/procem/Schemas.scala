@@ -2,7 +2,6 @@ package data.transformer.procem
 
 import org.apache.spark.sql.types.{LongType, StringType, StructField, StructType}
 
-
 object Schemas {
     val defaultSchemaName: String = "procem"
 
@@ -15,7 +14,7 @@ object Schemas {
             StructField("path", StringType, true),
             StructField("unit", StringType, true),
             StructField("iot_ticket", StringType, true),
-            StructField("active", StringType, true),
+            StructField("active", StringType, true)
         )
     )
 
@@ -23,7 +22,7 @@ object Schemas {
         Array(
             StructField("measurement_id", LongType, false),
             StructField("value", StringType, false),
-            StructField("timestamp", LongType, false),
+            StructField("timestamp", LongType, false)
         )
     )
 }

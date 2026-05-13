@@ -2,15 +2,25 @@ package data.http
 
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.types.{
-    BinaryType, BooleanType, ByteType, DataType, DateType, DoubleType, FloatType,
-    IntegerType, LongType, ShortType, StringType, TimestampNTZType, TimestampType
+    BinaryType,
+    BooleanType,
+    ByteType,
+    DataType,
+    DateType,
+    DoubleType,
+    FloatType,
+    IntegerType,
+    LongType,
+    ShortType,
+    StringType,
+    TimestampNTZType,
+    TimestampType
 }
 
 import data.info.{Constants, TableInfo}
 import data.info.UnityCatalogInfo
 import sttp.client4.Request
 import sttp.client4.Response
-
 
 object HttpHelpers {
     private def escapeJson(value: String): String = {
@@ -25,36 +35,42 @@ object HttpHelpers {
     }
 
     private val sparkToUcTypeMap: Map[DataType, String] = Map(
-        BooleanType -> "BOOLEAN",
-        ByteType -> "BYTE",
-        ShortType -> "SHORT",
-        IntegerType -> "INT",
-        LongType -> "LONG",
-        FloatType -> "FLOAT",
-        DoubleType -> "DOUBLE",
-        DateType -> "DATE",
-        TimestampType -> "TIMESTAMP",
+        BooleanType      -> "BOOLEAN",
+        ByteType         -> "BYTE",
+        ShortType        -> "SHORT",
+        IntegerType      -> "INT",
+        LongType         -> "LONG",
+        FloatType        -> "FLOAT",
+        DoubleType       -> "DOUBLE",
+        DateType         -> "DATE",
+        TimestampType    -> "TIMESTAMP",
         TimestampNTZType -> "TIMESTAMP_NTZ",
-        StringType -> "STRING",
-        BinaryType -> "BINARY",
+        StringType       -> "STRING",
+        BinaryType       -> "BINARY"
     )
 
     private def getColumnInformationString(df: DataFrame): String = {
-        df.schema.fields
-            .zipWithIndex
-            .map({
-                case (field, index) =>
-                    Seq(
-                        s"\"name\":\"${escapeJson(field.name)}\"",
-                        s"\"type_name\":\"${escapeJson(sparkToUcTypeMap.getOrElse(field.dataType, "UNKNOWN"))}\"",
-                        s"\"type_text\":\"${escapeJson(field.dataType.catalogString)}\"",
-                        s"\"type_json\":\"${escapeJson(field.dataType.json)}\"",
-                        s"\"nullable\":${field.nullable}",
-                        s"\"position\":${index}",
-                        "\"partition_index\":null"
-                    ).mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
+        df.schema.fields.zipWithIndex
+            .map({ case (field, index) =>
+                Seq(
+                    s"\"name\":\"${escapeJson(field.name)}\"",
+                    s"\"type_name\":\"${escapeJson(sparkToUcTypeMap.getOrElse(field.dataType, "UNKNOWN"))}\"",
+                    s"\"type_text\":\"${escapeJson(field.dataType.catalogString)}\"",
+                    s"\"type_json\":\"${escapeJson(field.dataType.json)}\"",
+                    s"\"nullable\":${field.nullable}",
+                    s"\"position\":${index}",
+                    "\"partition_index\":null"
+                ).mkString(
+                    Constants.curlyBracketOpen,
+                    Constants.comma,
+                    Constants.curlyBracketClose
+                )
             })
-            .mkString(Constants.squareBracketOpen, Constants.comma, Constants.squareBracketClose)
+            .mkString(
+                Constants.squareBracketOpen,
+                Constants.comma,
+                Constants.squareBracketClose
+            )
     }
 
     def getStagingLocationPayload(table: TableInfo): String = {
@@ -63,10 +79,17 @@ object HttpHelpers {
             s"\"schema_name\":\"${escapeJson(table.schema)}\"",
             s"\"name\":\"${escapeJson(table.table)}\""
         )
-            .mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
+            .mkString(
+                Constants.curlyBracketOpen,
+                Constants.comma,
+                Constants.curlyBracketClose
+            )
     }
 
-    def getTableStagingLocation(unityCatalogInfo: UnityCatalogInfo, table: TableInfo): String = {
+    def getTableStagingLocation(
+        unityCatalogInfo: UnityCatalogInfo,
+        table: TableInfo
+    ): String = {
         val request: Request[String] = HttpUtils.postRequest(
             getStagingLocationUrl(unityCatalogInfo.baseUrl),
             getQueryHeaders(unityCatalogInfo.tokenType, unityCatalogInfo.token),
@@ -74,7 +97,8 @@ object HttpHelpers {
         )
 
         val response: Response[String] = HttpUtils.makeRequest(request)
-        HttpUtils.getResponseAttribute(response, "staging_location")
+        HttpUtils
+            .getResponseAttribute(response, "staging_location")
             .getOrElse {
                 throw new RuntimeException(
                     s"Failed to get staging location for table ${table.table}. Response: ${response.body}"
@@ -82,12 +106,19 @@ object HttpHelpers {
             }
     }
 
-    def getTablePayload(df: DataFrame, unityCatalogInfo: UnityCatalogInfo, table: TableInfo): String = {
-        val stagingLocation: String = getTableStagingLocation(unityCatalogInfo, table)
+    def getTablePayload(
+        df: DataFrame,
+        unityCatalogInfo: UnityCatalogInfo,
+        table: TableInfo
+    ): String = {
+        val stagingLocation: String =
+            getTableStagingLocation(unityCatalogInfo, table)
 
         // Write the DataFrame to the staging location in Delta format to ensure the folder is created.
         df
-            .limit(0)  // We only need the schema for the payload, so we can limit to 0 rows to avoid unnecessary data transfer
+            .limit(
+                0
+            ) // We only need the schema for the payload, so we can limit to 0 rows to avoid unnecessary data transfer
             .write
             .format("delta")
             .mode("overwrite")
@@ -103,13 +134,20 @@ object HttpHelpers {
             s"\"storage_location\": \"${stagingLocation}\"",
             s"\"comment\":\"${table.comment.getOrElse("")}\""
         )
-            .mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
+            .mkString(
+                Constants.curlyBracketOpen,
+                Constants.comma,
+                Constants.curlyBracketClose
+            )
     }
 
-    def getQueryHeaders(token_type: String, token: String): Map[String, String] = {
+    def getQueryHeaders(
+        token_type: String,
+        token: String
+    ): Map[String, String] = {
         Map(
             "Authorization" -> s"${token_type} ${token}",
-            "Content-Type" -> "application/json"
+            "Content-Type"  -> "application/json"
         )
     }
 
@@ -130,6 +168,10 @@ object HttpHelpers {
             s"\"name\":\"${escapeJson(schema)}\"",
             s"\"catalog_name\":\"${escapeJson(catalog)}\""
         )
-            .mkString(Constants.curlyBracketOpen, Constants.comma, Constants.curlyBracketClose)
+            .mkString(
+                Constants.curlyBracketOpen,
+                Constants.comma,
+                Constants.curlyBracketClose
+            )
     }
 }

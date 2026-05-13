@@ -1,7 +1,14 @@
 package data.transformer.secha
 
-import org.apache.spark.sql.types.{IntegerType, DoubleType, LongType, StringType, StructField, StructType, TimestampType}
-
+import org.apache.spark.sql.types.{
+    IntegerType,
+    DoubleType,
+    LongType,
+    StringType,
+    StructField,
+    StructType,
+    TimestampType
+}
 
 object Schemas {
     val defaultSchemaName: String = "secha"
@@ -13,7 +20,7 @@ object Schemas {
             StructField("location", StringType, false),
             StructField("reading", IntegerType, true),
             StructField("current factor", DoubleType, false),
-            StructField("voltage factor", DoubleType, false),
+            StructField("voltage factor", DoubleType, false)
         )
     )
 
@@ -262,7 +269,7 @@ object Schemas {
             StructField("rec_no", IntegerType, true),
             StructField("dl1", DoubleType, true),
             StructField("dl2", DoubleType, true),
-            StructField("dl3", DoubleType, true),
+            StructField("dl3", DoubleType, true)
         )
     )
 
@@ -298,7 +305,7 @@ object Schemas {
             StructField("DPFL3", DoubleType, true),
             StructField("freq", DoubleType, true),
             StructField("U2/U1", DoubleType, true),
-            StructField("U0/U1", DoubleType, true),
+            StructField("U0/U1", DoubleType, true)
         )
     )
 }

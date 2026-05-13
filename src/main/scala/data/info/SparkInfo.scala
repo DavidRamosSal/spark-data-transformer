@@ -1,6 +1,5 @@
 package data.info
 
-
 final case class SparkInfo(
     address: String,
     port: Int

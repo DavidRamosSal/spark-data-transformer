@@ -170,13 +170,13 @@ object PowerQualityTransformer extends TransformerHelp {
                 if (part.contains("-")) {
                     val rangeParts: Array[Int] = part
                         .split("-")
-                        .map(input => input.trim.toInt)
+                        .map(rawPart => rawPart.trim.toInt)
                     val start: Int = rangeParts(0)
                     val end: Int   = rangeParts(1)
-                    start.to(end)
+                    Range.inclusive(start, end)
                 } else {
                     val id: Int = part.trim.toInt
-                    id.to(id)
+                    Range.inclusive(id, id)
                 }
             })
             .toSeq

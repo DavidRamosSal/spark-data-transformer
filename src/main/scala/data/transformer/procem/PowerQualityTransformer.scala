@@ -47,14 +47,14 @@ class PowerQualityTransformer(
         }
 
         filteredDataDF
-            .join(metadataDF, Seq(measurementIdColumn))
+            .join(metadataDF, Seq(measurementIdColumn), "inner")
             .select(
                 col(sourceColumn),
                 col(measurementNameColumn),
                 timestamp_millis(col(timestampColumn)).alias(timestampColumn),
                 col(valueColumn)
                     .cast(DoubleType)
-                    .alias(valueColumn) // all Marjamäki values are doubles
+                    .alias(valueColumn) // all power quality values are doubles
             )
             .groupBy(sourceColumn, timestampColumn)
             .pivot(measurementNameColumn, measurementNames)
@@ -150,13 +150,13 @@ object PowerQualityTransformer extends TransformerHelp {
 
     def printTransformerHelp(): Unit = {
         println(
-            s"${logPrefix}ProCem PowerQualityTransformer expects the following additional arguments:"
+            s"${logPrefix}ProCem PowerQualityTransformer expects the following additional arguments: <metadata-path> (considered-ids)"
         )
         println(
             s"${logPrefix}- metadataPath: Path to the metadata files, e.g. \"s3://bucket/path/to/metadata\""
         )
         print(
-            s"${logPrefix}- list of considered IDs (optional): A comma-separated list of IDs or ID ranges to consider, "
+            s"${logPrefix}- considered-ids: A comma-separated list of IDs or ID ranges to consider, "
         )
         println(
             "e.g. \"1,5,10-100\". If not provided, all IDs in the data will be considered."

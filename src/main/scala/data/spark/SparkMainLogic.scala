@@ -66,7 +66,6 @@ object SparkMainLogic {
                 if (storeSuccess) {
                     println(logPrefix)
                     val success: Boolean = SparkWriteUtils.storeData(
-                        spark,
                         unityCatalogInfo,
                         dataDF,
                         transformer.getTableInfo(sourceName),

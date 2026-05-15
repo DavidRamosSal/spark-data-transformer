@@ -53,6 +53,7 @@ class PowerQualityTransformer(
             table = sourceName,
             comment = Some(tableCreationComment),
             identifierColumns = identifierColumns,
+            valueColumns = None, // all measurements are value columns, so we don't specify them individually
             completeColumn = None
         )
     }

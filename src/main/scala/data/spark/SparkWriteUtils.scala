@@ -50,13 +50,14 @@ object SparkWriteUtils {
     }
 
     def createTableIfNotExists(
-        spark: SparkSession,
         unityInfo: UnityCatalogInfo,
         table: TableInfo,
         exampleDF: DataFrame
     ): Boolean = {
         // Creates the table in Unity Catalog based on the columns in the input data frame if it does not already exist.
         try {
+            val spark: SparkSession = exampleDF.sparkSession
+
             if (!spark.catalog.tableExists(table.getFullName())) {
                 createSchemaIfNotExists(spark, unityInfo, table.getSchemaInfo())
                 println(
@@ -161,16 +162,16 @@ object SparkWriteUtils {
 
     @SuppressWarnings(Array("BooleanParameter"))
     def updateExistingData(
-        spark: SparkSession,
         existingDataDF: DataFrame,
         newDataDF: DataFrame,
         table: TableInfo,
         verbose: Boolean
     ): Boolean = {
         // Updates existing data in table. Assumes that the table exists and table.completeColumn is non-empty.
-        import spark.implicits.newStringEncoder
-
         try {
+            val spark: SparkSession = existingDataDF.sparkSession
+            import spark.implicits.newStringEncoder
+
             val completeColumnName: String     = table.completeColumn.getOrElse("")
             val identifierColumns: Seq[String] = table.identifierColumns
 
@@ -356,7 +357,6 @@ object SparkWriteUtils {
 
     @SuppressWarnings(Array("BooleanParameter"))
     def updateData(
-        spark: SparkSession,
         dataDF: DataFrame,
         table: TableInfo,
         verbose: Boolean
@@ -364,6 +364,8 @@ object SparkWriteUtils {
         // Updates existing data in table. Assumes that the table exists. Any existing data will not be overwritten.
 
         try {
+            val spark: SparkSession = dataDF.sparkSession
+
             val existingData: DataFrame = spark.read
                 .table(table.getFullName())
                 .alias(origAlias)
@@ -401,7 +403,6 @@ object SparkWriteUtils {
             if (table.completeColumn.nonEmpty) {
                 if (
                     updateExistingData(
-                        spark,
                         existingData,
                         dataDF,
                         table,
@@ -456,13 +457,14 @@ object SparkWriteUtils {
 
     @SuppressWarnings(Array("BooleanParameter"))
     def storeData(
-        spark: SparkSession,
         unityInfo: UnityCatalogInfo,
         dataDF: DataFrame,
         table: TableInfo,
         verbose: Boolean
     ): Boolean = {
         try {
+            val spark: SparkSession = dataDF.sparkSession
+
             val mainIdentifierColumn: String =
                 table.identifierColumns.headOption.getOrElse {
                     throw new RuntimeException(
@@ -470,18 +472,54 @@ object SparkWriteUtils {
                     )
                 }
 
-            val tableDataDF: DataFrame = dataDF
+            val tableDataFullColumnsDF: DataFrame = dataDF
                 .filter(col(mainIdentifierColumn) === table.table)
 
-            if (tableDataDF.isEmpty) {
+            if (tableDataFullColumnsDF.isEmpty) {
                 println(
                     s"${logPrefix}No data to write to table ${table.getFullName()}"
                 )
                 return true
             }
 
+            val missingIdentifierColumns: Seq[String] = table.identifierColumns.filterNot(
+                dataDF.columns.contains
+            )
+            if (missingIdentifierColumns.nonEmpty) {
+                throw new RuntimeException(
+                    s"Data for table ${table.getFullName()} is missing identifier columns: ${missingIdentifierColumns.mkString(", ")}"
+                )
+            }
+
+            val tableDataDF: DataFrame = table.valueColumns match {
+                case Some(valueColumns: Seq[String]) =>
+                    val missingColumns: Seq[String] = valueColumns.filterNot(
+                        dataDF.columns.contains
+                    )
+                    if (missingColumns.nonEmpty) {
+                        throw new RuntimeException(
+                            s"Data for table ${table.getFullName()} is missing expected value columns: ${missingColumns.mkString(", ")}"
+                        )
+                    }
+
+                    val completeColumns: Seq[String] = table.completeColumn match {
+                        case Some(completeColumnName: String) =>
+                            if (!dataDF.columns.contains(completeColumnName)) {
+                                throw new RuntimeException(
+                                    s"Data for table ${table.getFullName()} is missing complete column: ${completeColumnName}"
+                                )
+                            }
+                            Seq(completeColumnName)
+                        case None => Seq.empty
+                    }
+
+                    tableDataFullColumnsDF.select(
+                        (table.identifierColumns ++ valueColumns ++ completeColumns).map(name => col(name)): _*
+                    )
+                case None => tableDataFullColumnsDF
+            }
+
             val tableCheck: Boolean = createTableIfNotExists(
-                spark,
                 unityInfo,
                 table,
                 tableDataDF.limit(1)
@@ -507,7 +545,7 @@ object SparkWriteUtils {
                     false
                 }
             } else {
-                if (updateData(spark, tableDataDF, table, verbose)) {
+                if (updateData(tableDataDF, table, verbose)) {
                     println(
                         s"${logPrefix}Data updated in existing table ${table.getFullName()} successfully."
                     )

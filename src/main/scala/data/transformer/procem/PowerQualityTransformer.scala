@@ -4,80 +4,22 @@ import data.app.HelperUtils
 import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
 import data.transformer.{Transformer, TransformerHelp}
-import org.apache.spark.sql.{Column, DataFrame, SparkSession}
-import org.apache.spark.sql.functions.{col, concat, first, get, lit, lower, split, timestamp_millis, when}
-import org.apache.spark.sql.types.DoubleType
+import org.apache.spark.sql.{DataFrame, SparkSession}
+import org.apache.spark.sql.functions.{col, concat, get, lit, lower, split, when}
+import org.apache.spark.storage.StorageLevel
 
 class PowerQualityTransformer(
     spark: SparkSession,
     procemInfo: ProcemInfo
 ) extends Transformer {
-    import spark.implicits.newStringEncoder
-
     override def getData(dateString: String): DataFrame = {
-        val metadataDF: DataFrame = getMetadata()
-
-        val firstDeviceName: String = metadataDF
-            .select(col(sourceColumn))
-            .as[String]
-            .first()
-
-        val measurementNames: Seq[String] = metadataDF
-            .filter(col(sourceColumn) === firstDeviceName)
-            .select(col(measurementNameColumn))
-            .as[String]
-            .collect()
-            .toSeq
-
-        val fullDataDF: DataFrame = spark.read
-            .schema(Schemas.dataSchema)
-            .option("header", false)
-            .option("delimiter", "\t")
-            .csv(getInputPath(dateString))
-
-        val filteredDataDF: DataFrame = procemInfo.consideredIds match {
-            case Some(idRanges: Seq[Range]) =>
-                val idConditions: Column = idRanges
-                    .foldLeft(lit(false): Column)({ (acc, range) =>
-                        acc || col(measurementIdColumn)
-                            .between(range.start, range.end)
-                    })
-                fullDataDF.filter(idConditions)
-            case None => fullDataDF
-        }
-
-        filteredDataDF
-            .join(metadataDF, Seq(measurementIdColumn), "inner")
-            .select(
-                col(sourceColumn),
-                col(measurementNameColumn),
-                timestamp_millis(col(timestampColumn)).alias(timestampColumn),
-                col(valueColumn)
-                    .cast(DoubleType)
-                    .alias(valueColumn) // all power quality values are doubles
-            )
-            .groupBy(sourceColumn, timestampColumn)
-            .pivot(measurementNameColumn, measurementNames)
-            .agg(
-                first(col(valueColumn), ignoreNulls = true).alias(valueColumn)
-            )
-            .withColumn(
-                completeColumn,
-                measurementNames
-                    .map(name => col(name).isNotNull)
-                    .foldLeft(lit(true): Column)(_ && _)
-            )
+        GeneralUtils.getData(metadataDF, procemInfo, dateString)
     }
 
     override def getSources(dateString: String): Seq[String] = {
         // dateString is not needed for ProCem source extraction
 
-        getMetadata()
-            .select(sourceColumn)
-            .distinct()
-            .as[String]
-            .collect()
-            .toSeq
+        GeneralUtils.getSources(metadataDF)
     }
 
     override def getSchemaInfo(): SchemaInfo = {
@@ -90,13 +32,10 @@ class PowerQualityTransformer(
             schema = procemInfo.schemaInfo.schema,
             table = sourceName,
             comment = Some(tableCreationComment),
-            identifierColumns = identifierColumns,
-            completeColumn = Some(completeColumn)
+            identifierColumns = GeneralUtils.identifierColumns,
+            valueColumns = Some(GeneralUtils.getMeasurementNames(metadataDF, sourceName)),
+            completeColumn = Some(GeneralUtils.completeColumn)
         )
-    }
-
-    private def getInputPath(dateString: String): String = {
-        s"${procemInfo.inputPathBase}/${dateString}_part_*.csv"
     }
 
     private def getMetadataPath(): String = {
@@ -113,8 +52,8 @@ class PowerQualityTransformer(
             .csv(getMetadataPath())
             .filter(col("active") === "x")
             .select(
-                col("rtl_id").alias(measurementIdColumn),
-                get(split(col("name"), "_"), lit(1)).alias(sourceColumn),
+                col("rtl_id").alias(GeneralUtils.measurementIdColumn),
+                get(split(col("name"), "_"), lit(1)).alias(GeneralUtils.sourceColumn),
                 lower(
                     concat(
                         col("laatuvahti_name"),
@@ -127,22 +66,16 @@ class PowerQualityTransformer(
                             .otherwise(col("unit"))
                     )
                 )
-                    .alias(measurementNameColumn)
+                    .alias(GeneralUtils.measurementNameColumn),
+                col("datatype").alias(GeneralUtils.measurementDataTypeColumn)
             )
     }
 
-    private val sourceColumn: String          = "device_name"
-    private val timestampColumn: String       = "timestamp"
-    private val measurementIdColumn: String   = "measurement_id"
-    private val measurementNameColumn: String = "measurement_name"
-    private val valueColumn: String           = "value"
-
-    private val identifierColumns: Seq[String] =
-        Seq(sourceColumn, timestampColumn)
-    private val completeColumn: String = "complete"
-
     private val tableCreationComment: String =
         "Power quality measurements from a ProCem data source."
+
+    private val metadataDF: DataFrame = getMetadata()
+        .persist(StorageLevel.MEMORY_AND_DISK)
 }
 
 object PowerQualityTransformer extends TransformerHelp {

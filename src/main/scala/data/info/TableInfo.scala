@@ -7,6 +7,7 @@ final case class TableInfo(
     table: String,
     comment: Option[String],
     identifierColumns: Seq[String],
+    valueColumns: Option[Seq[String]],
     completeColumn: Option[String]
 ) {
     def getFullName(): String = {

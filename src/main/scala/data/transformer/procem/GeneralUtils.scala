@@ -1,11 +1,16 @@
 package data.transformer.procem
 
+import data.app.HelperUtils
+import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
+import data.transformer.Transformer
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
 import org.apache.spark.sql.functions.{col, collect_list, first, lit, timestamp_millis, when}
 import org.apache.spark.sql.types.{BooleanType, DoubleType, IntegerType, LongType, ShortType, StringType}
 
 object GeneralUtils {
+    val logPrefix: String = Constants.logPrefix
+
     val sourceColumn: String              = "device_name"
     val timestampColumn: String           = "timestamp"
     val measurementIdColumn: String       = "measurement_id"
@@ -16,6 +21,107 @@ object GeneralUtils {
     val identifierColumns: Seq[String] =
         Seq(sourceColumn, timestampColumn)
     val completeColumn: String = "complete"
+
+    def stringToRangeSequence(input: String): Seq[Range] = {
+        input
+            .split(",")
+            .map({ part =>
+                if (part.contains("-")) {
+                    val rangeParts: Array[Int] = part
+                        .split("-")
+                        .map(rawPart => rawPart.trim.toInt)
+                    val start: Int = rangeParts(0)
+                    val end: Int   = rangeParts(1)
+                    Range.inclusive(start, end)
+                } else {
+                    val id: Int = part.trim.toInt
+                    Range.inclusive(id, id)
+                }
+            })
+            .toSeq
+    }
+
+    def getDefaultTableInfo(
+        procemInfo: ProcemInfo,
+        metadataDF: DataFrame,
+        sourceName: String,
+        tableCreationComment: String
+    ): TableInfo = {
+        TableInfo(
+            catalog = procemInfo.schemaInfo.catalog,
+            schema = procemInfo.schemaInfo.schema,
+            table = sourceName,
+            comment = Some(tableCreationComment),
+            identifierColumns = identifierColumns,
+            valueColumns = Some(getMeasurementNames(metadataDF, sourceName)),
+            completeColumn = Some(completeColumn)
+        )
+    }
+
+    def printTransformerHelp(transformerName: String): Unit = {
+        println(
+            s"${logPrefix}ProCem ${transformerName} expects the following additional arguments: <metadata-path> (considered-ids)"
+        )
+        println(
+            s"${logPrefix}- metadataPath: Path to the metadata file, e.g. \"s3://bucket/path/to/metadata/metadata.csv\""
+        )
+        print(
+            s"${logPrefix}- considered-ids: A comma-separated list of IDs or ID ranges to consider, "
+        )
+        println(
+            "e.g. \"1,5,10-100\". If not provided, all IDs in the data will be considered."
+        )
+    }
+
+    def getTransformer[T <: Transformer](
+        spark: SparkSession,
+        argumentInfo: ArgumentInfo,
+        catalogName: String,
+        transformerName: String,
+        builder: (SparkSession, ProcemInfo) => T
+    ): T = {
+        val expectedOtherArgsCountMin: Int = 1
+        val expectedOtherArgsCountMax: Int = 2
+
+        if (
+            argumentInfo.otherArgs.length < expectedOtherArgsCountMin || argumentInfo.otherArgs.length > expectedOtherArgsCountMax
+        ) {
+            println(
+                s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
+            )
+            HelperUtils.printHelp()
+            printTransformerHelp(transformerName)
+            System.exit(1)
+        }
+        val metadataPathBase: String          = argumentInfo.otherArgs(0)
+        val consideredIds: Option[Seq[Range]] =
+            if (argumentInfo.otherArgs.length == 2) {
+                try {
+                    Some(GeneralUtils.stringToRangeSequence(argumentInfo.otherArgs(1)))
+                } catch {
+                    case e: NumberFormatException =>
+                        println(
+                            s"${logPrefix}Error: Invalid format for considered IDs. Expected a comma-separated list of integers or integer ranges (e.g. \"1,5,10-100\")."
+                        )
+                        HelperUtils.printHelp()
+                        printTransformerHelp(transformerName)
+                        System.exit(1)
+                        None // This will never be reached, but is needed to satisfy the return type
+                }
+            } else {
+                None
+            }
+
+        builder(
+            spark,
+            ProcemInfo(
+                argumentInfo.inputPathBase,
+                metadataPathBase,
+                consideredIds,
+                SchemaInfo(catalogName, Schemas.defaultSchemaName)
+            )
+        )
+    }
 
     def getMeasurementNames(metadataDF: DataFrame, sourceName: String): Seq[String] = {
         import metadataDF.sparkSession.implicits.newStringEncoder

@@ -602,7 +602,7 @@ class PowerQualityTransformer(
         "Power quality measurements from Electrix API."
 }
 
-object PowerQualityTransformer extends TransformerHelp {
+object PowerQualityTransformer extends TransformerHelp[PowerQualityTransformer] {
     val logPrefix: String = Constants.logPrefix
 
     def printTransformerHelp(): Unit = {

@@ -4,9 +4,11 @@ object Constants {
     val logPrefix: String = "DataTransformer: "
 
     val procemPowerQualityType: String = "procem-power-quality"
+    val procemWeatherType: String      = "procem-weather"
     val sechaPowerQualityType: String  = "secha-power-quality"
     val supportedTypes: Seq[String]    = Seq(
         procemPowerQualityType,
+        procemWeatherType,
         sechaPowerQualityType
     )
 

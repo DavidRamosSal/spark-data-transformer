@@ -1,7 +1,6 @@
 package data.transformer.procem
 
-import data.app.HelperUtils
-import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
+import data.info.{ArgumentInfo, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
 import data.transformer.{Transformer, TransformerHelp}
 import org.apache.spark.sql.{DataFrame, SparkSession}
@@ -27,20 +26,10 @@ class PowerQualityTransformer(
     }
 
     override def getTableInfo(sourceName: String): TableInfo = {
-        TableInfo(
-            catalog = procemInfo.schemaInfo.catalog,
-            schema = procemInfo.schemaInfo.schema,
-            table = sourceName,
-            comment = Some(tableCreationComment),
-            identifierColumns = GeneralUtils.identifierColumns,
-            valueColumns = Some(GeneralUtils.getMeasurementNames(metadataDF, sourceName)),
-            completeColumn = Some(GeneralUtils.completeColumn)
-        )
+        GeneralUtils.getDefaultTableInfo(procemInfo, metadataDF, sourceName, tableCreationComment)
     }
 
-    private def getMetadataPath(): String = {
-        s"${procemInfo.metadataPath}/*.csv"
-    }
+    private def getMetadataPath(): String = procemInfo.metadataPath
 
     private def getMetadata(): DataFrame = {
         // Hardcoded way to interpret the metadata and extract relevant information.
@@ -67,7 +56,7 @@ class PowerQualityTransformer(
                     )
                 )
                     .alias(GeneralUtils.measurementNameColumn),
-                col("datatype").alias(GeneralUtils.measurementDataTypeColumn)
+                lower(col("datatype")).alias(GeneralUtils.measurementDataTypeColumn)
             )
     }
 
@@ -78,88 +67,24 @@ class PowerQualityTransformer(
         .persist(StorageLevel.MEMORY_AND_DISK)
 }
 
-object PowerQualityTransformer extends TransformerHelp {
-    val logPrefix: String = Constants.logPrefix
+object PowerQualityTransformer extends TransformerHelp[PowerQualityTransformer] {
+    val transformerName: String = "ProCem PowerQualityTransformer"
 
-    def printTransformerHelp(): Unit = {
-        println(
-            s"${logPrefix}ProCem PowerQualityTransformer expects the following additional arguments: <metadata-path> (considered-ids)"
-        )
-        println(
-            s"${logPrefix}- metadataPath: Path to the metadata files, e.g. \"s3://bucket/path/to/metadata\""
-        )
-        print(
-            s"${logPrefix}- considered-ids: A comma-separated list of IDs or ID ranges to consider, "
-        )
-        println(
-            "e.g. \"1,5,10-100\". If not provided, all IDs in the data will be considered."
-        )
+    override def printTransformerHelp(): Unit = {
+        GeneralUtils.printTransformerHelp(transformerName)
     }
 
-    def stringToRangeSequence(input: String): Seq[Range] = {
-        input
-            .split(",")
-            .map({ part =>
-                if (part.contains("-")) {
-                    val rangeParts: Array[Int] = part
-                        .split("-")
-                        .map(rawPart => rawPart.trim.toInt)
-                    val start: Int = rangeParts(0)
-                    val end: Int   = rangeParts(1)
-                    Range.inclusive(start, end)
-                } else {
-                    val id: Int = part.trim.toInt
-                    Range.inclusive(id, id)
-                }
-            })
-            .toSeq
-    }
-
-    def apply(
+    override def apply(
         spark: SparkSession,
         argumentInfo: ArgumentInfo,
         catalogName: String
     ): PowerQualityTransformer = {
-        val expectedOtherArgsCountMin: Int = 1
-        val expectedOtherArgsCountMax: Int = 2
-
-        if (
-            argumentInfo.otherArgs.length < expectedOtherArgsCountMin || argumentInfo.otherArgs.length > expectedOtherArgsCountMax
-        ) {
-            println(
-                s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
-            )
-            HelperUtils.printHelp()
-            printTransformerHelp()
-            System.exit(1)
-        }
-        val metadataPathBase: String          = argumentInfo.otherArgs(0)
-        val consideredIds: Option[Seq[Range]] =
-            if (argumentInfo.otherArgs.length == 2) {
-                try {
-                    Some(stringToRangeSequence(argumentInfo.otherArgs(1)))
-                } catch {
-                    case e: NumberFormatException =>
-                        println(
-                            s"${logPrefix}Error: Invalid format for considered IDs. Expected a comma-separated list of integers or integer ranges (e.g. \"1,5,10-100\")."
-                        )
-                        HelperUtils.printHelp()
-                        printTransformerHelp()
-                        System.exit(1)
-                        None // This will never be reached, but is needed to satisfy the return type
-                }
-            } else {
-                None
-            }
-
-        new PowerQualityTransformer(
+        GeneralUtils.getTransformer(
             spark,
-            ProcemInfo(
-                argumentInfo.inputPathBase,
-                metadataPathBase,
-                consideredIds,
-                SchemaInfo(catalogName, Schemas.defaultSchemaName)
-            )
+            argumentInfo,
+            catalogName,
+            transformerName,
+            (s, p) => new PowerQualityTransformer(s, p)
         )
     }
 }

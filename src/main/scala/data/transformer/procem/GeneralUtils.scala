@@ -5,8 +5,8 @@ import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
 import data.transformer.Transformer
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
-import org.apache.spark.sql.functions.{col, collect_list, first, lit, timestamp_millis, when}
-import org.apache.spark.sql.types.{BooleanType, DoubleType, IntegerType, LongType, ShortType, StringType}
+import org.apache.spark.sql.functions.{col, collect_list, first, lit, lower, timestamp_millis, trim, when}
+import org.apache.spark.sql.types.{BooleanType, DataType, DoubleType, IntegerType, LongType, ShortType, StringType}
 
 object GeneralUtils {
     val logPrefix: String = Constants.logPrefix
@@ -21,6 +21,20 @@ object GeneralUtils {
     val identifierColumns: Seq[String] =
         Seq(sourceColumn, timestampColumn)
     val completeColumn: String = "complete"
+
+    val typeMapping: Map[String, DataType] = Map(
+        "float"   -> DoubleType,
+        "double"  -> DoubleType,
+        "int"     -> IntegerType,
+        "uint"    -> IntegerType,
+        "integer" -> IntegerType,
+        "short"   -> ShortType,
+        "long"    -> LongType,
+        "bool"    -> BooleanType,
+        "boolean" -> BooleanType,
+        "string"  -> StringType,
+        "str"     -> StringType
+    )
 
     def stringToRangeSequence(input: String): Seq[Range] = {
         input
@@ -171,7 +185,7 @@ object GeneralUtils {
     private def getPreparedData(dataDF: DataFrame, metadataDF: DataFrame): DataFrame = {
         import dataDF.sparkSession.implicits.newProductEncoder
 
-        val measurementNames: Map[String, Seq[String]] = metadataDF
+        val requiredMeasurementsBySource: Map[String, Seq[String]] = metadataDF
             .select(sourceColumn, measurementNameColumn)
             .distinct()
             .groupBy(sourceColumn)
@@ -182,7 +196,21 @@ object GeneralUtils {
             .collect()
             .toMap
 
-        val allMeasurementNames: Seq[String] = measurementNames.values.flatten.toSeq.distinct
+        val allMeasurementNames: Seq[String] = requiredMeasurementsBySource.values.flatten.toSeq.distinct
+
+        val completeBySourceExpr: Column = requiredMeasurementsBySource.foldLeft(lit(false): Column) {
+            case (acc, (source, measurementNames)) =>
+                val sourceCompleteExpr: Column = measurementNames
+                    .map(name => col(name).isNotNull)
+                    .foldLeft(lit(true): Column)(_ && _)
+                when(col(sourceColumn) === lit(source), sourceCompleteExpr).otherwise(acc)
+        }
+
+        val dataTypeColumn: Column   = lower(trim(col(measurementDataTypeColumn)))
+        val typedValueColumn: Column = typeMapping.foldLeft(col(valueColumn).cast(StringType): Column) {
+            case (acc, (typeName, sparkType)) =>
+                when(dataTypeColumn === lit(typeName), col(valueColumn).cast(sparkType)).otherwise(acc)
+        }
 
         dataDF
             .join(metadataDF, Seq(measurementIdColumn), "inner")
@@ -190,28 +218,7 @@ object GeneralUtils {
                 col(sourceColumn),
                 col(measurementNameColumn),
                 timestamp_millis(col(timestampColumn)).alias(timestampColumn),
-                when(
-                    col(measurementDataTypeColumn).isin(lit("float"), lit("double")),
-                    col(valueColumn).cast(DoubleType)
-                )
-                    .when(
-                        col(measurementDataTypeColumn).isin(lit("int"), lit("uint"), lit("integer")),
-                        col(valueColumn).cast(IntegerType)
-                    )
-                    .when(
-                        col(measurementDataTypeColumn) === lit("short"),
-                        col(valueColumn).cast(ShortType)
-                    )
-                    .when(
-                        col(measurementDataTypeColumn) === lit("long"),
-                        col(valueColumn).cast(LongType)
-                    )
-                    .when(
-                        col(measurementDataTypeColumn).isin(lit("bool"), lit("boolean")),
-                        col(valueColumn).cast(BooleanType)
-                    )
-                    .otherwise(col(valueColumn).cast(StringType))
-                    .alias(valueColumn)
+                typedValueColumn.alias(valueColumn)
             )
             .groupBy(sourceColumn, timestampColumn)
             .pivot(measurementNameColumn, allMeasurementNames)
@@ -220,10 +227,7 @@ object GeneralUtils {
             )
             .withColumn(
                 completeColumn,
-                measurementNames
-                    .apply(sourceColumn)
-                    .map(name => col(name).isNotNull)
-                    .foldLeft(lit(true): Column)(_ && _)
+                completeBySourceExpr
             )
     }
 

@@ -516,6 +516,7 @@ object SparkWriteUtils {
                     tableDataFullColumnsDF.select(
                         (table.identifierColumns ++ valueColumns ++ completeColumns).map(name => col(name)): _*
                     )
+                // if valueColumns is not defined, use all columns from dataDF
                 case None => tableDataFullColumnsDF
             }
 

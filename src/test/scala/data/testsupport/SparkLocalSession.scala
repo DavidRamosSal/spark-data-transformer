@@ -9,6 +9,7 @@ import org.apache.logging.log4j.core.config.Configurator
 trait SparkLocalSession extends BeforeAndAfterAll { this: Suite =>
     Configurator.setRootLevel(Level.WARN)
     Configurator.setLevel("org.apache.hadoop.util.NativeCodeLoader", Level.ERROR)
+    Configurator.setLevel("org.apache.spark.sql.execution.streaming.sinks.FileStreamSink", Level.ERROR)
 
     protected lazy val spark: SparkSession = SparkSession
         .builder()

@@ -9,6 +9,8 @@ permissions:
 jobs:
   compile:
     runs-on: ubuntu-latest
+    env:
+      WARN_PATTERN: '\\[warn\\]|(^|[[:space:]])WARN([[:space:]]|$)|(^|[[:space:]])warning([[:space:]]|:|$)'
 
     steps:
       - name: Checkout
@@ -29,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           sbt clean compile | tee sbt-compile.log
-          if grep -q '\[warn\]' sbt-compile.log; then
+          if grep -Eiq "$WARN_PATTERN" sbt-compile.log; then
             echo "Compile produced warnings. Failing build."
             exit 1
           fi
@@ -39,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           sbt clean assembly | tee sbt-assembly.log
-          if grep -q '\[warn\]' sbt-assembly.log; then
+          if grep -Eiq "$WARN_PATTERN" sbt-assembly.log; then
             echo "Assembly produced warnings. Failing build."
             exit 1
           fi
@@ -49,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           sbt test | tee sbt-test.log
-          if grep -q '\[warn\]' sbt-test.log; then
+          if grep -Eiq "$WARN_PATTERN" sbt-test.log; then
               echo "Tests produced warnings. Failing build."
               exit 1
           fi

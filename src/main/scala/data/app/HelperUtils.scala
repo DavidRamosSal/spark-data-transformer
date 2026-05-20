@@ -5,7 +5,24 @@ import data.info.ArgumentInfo
 import data.info.EnvironmentInfo
 
 object HelperUtils {
+    trait ExitHandler {
+        def exit(code: Int): Nothing
+    }
+
+    private object SystemExitHandler extends ExitHandler {
+        override def exit(code: Int): Nothing = {
+            System.exit(code)
+            throw new IllegalStateException("Unreachable after System.exit")
+        }
+    }
+
     val logPrefix: String = Constants.logPrefix
+
+    @volatile private[data] var exitHandler: ExitHandler = SystemExitHandler
+
+    private[data] def resetExitHandler(): Unit = {
+        exitHandler = SystemExitHandler
+    }
 
     def checkArgs(args: Array[String]): Unit = {
         if (args.length < 3 || args(0) == "--help") {
@@ -13,7 +30,7 @@ object HelperUtils {
             val exitCode: Int =
                 if (args.length == 1 && args(0) == "--help") 0
                 else 1
-            System.exit(exitCode)
+            exitHandler.exit(exitCode)
         }
     }
 
@@ -33,7 +50,7 @@ object HelperUtils {
                 s"${logPrefix}Error: Missing required environment variables: ${missingEnvVars.mkString(", ")}"
             )
             HelperUtils.printHelp()
-            System.exit(1)
+            exitHandler.exit(1)
         }
     }
 
@@ -75,8 +92,7 @@ object HelperUtils {
                     s"${logPrefix}Error: Invalid SPARK_PORT environment variable value: '${sparkPort}' is not a valid integer."
                 )
                 HelperUtils.printHelp()
-                System.exit(1)
-                0 // This will never be reached, but is needed to satisfy the return type
+                exitHandler.exit(1)
         }
 
         val envInfo: EnvironmentInfo = EnvironmentInfo(

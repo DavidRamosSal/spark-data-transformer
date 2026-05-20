@@ -99,6 +99,18 @@ Run tests:
 sbt test
 ```
 
+Generate coverage report:
+
+```bash
+sbt testCoverage
+```
+
+Coverage report output:
+
+```text
+target/scala-2.13/scoverage-report/index.html
+```
+
 Run static analysis and compile:
 
 ```bash

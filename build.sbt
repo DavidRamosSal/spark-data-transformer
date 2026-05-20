@@ -16,6 +16,9 @@ addCompilerPlugin(
     "com.sksamuel.scapegoat" % s"scalac-scapegoat-plugin_2.13.18" % scapeGoatVersion
 )
 
+coverageScalacPluginVersion := "2.5.2"
+addCommandAlias("testCoverage", ";coverage;test;coverageReport;coverageOff")
+
 Compile / run / mainClass := Some(MainClass)
 Compile / scalacOptions += "-Xlint"
 Compile / scalacOptions += "-P:scapegoat:dataDir:target/scapegoat"
@@ -29,6 +32,11 @@ Test / envVars ++= Map(
     "SPARK_LOCAL_IP"       -> "127.0.0.1",
     "SPARK_LOCAL_HOSTNAME" -> "localhost"
 )
+
+coverageFailOnMinimum      := false
+coverageMinimumStmtTotal   := 70
+coverageMinimumBranchTotal := 5
+coverageHighlighting       := true
 
 assembly / mainClass             := Some(MainClass)
 assembly / assemblyJarName       := s"${name.value}-${version.value}.jar"

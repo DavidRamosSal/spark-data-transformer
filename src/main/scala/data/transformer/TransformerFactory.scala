@@ -2,18 +2,17 @@ package data.transformer
 
 import data.app.HelperUtils
 import data.info.{ArgumentInfo, Constants}
-import data.transformer.procem.{PowerQualityTransformer => ProcemPowerQualityTransformer}
-import data.transformer.procem.WeatherTransformer
-import data.transformer.secha.{PowerQualityTransformer => SechaPowerQualityTransformer}
 import org.apache.spark.sql.SparkSession
 
 object TransformerFactory {
     val logPrefix: String = Constants.logPrefix
 
     private val transformerRegistry: Map[String, TransformerHelp[_ <: Transformer]] = Map(
-        Constants.procemPowerQualityType -> ProcemPowerQualityTransformer,
-        Constants.procemWeatherType      -> WeatherTransformer,
-        Constants.sechaPowerQualityType  -> SechaPowerQualityTransformer
+        Constants.procemPowerQualityType     -> data.transformer.procem.PowerQualityTransformer,
+        Constants.procemElectricityPriceType -> data.transformer.procem.ElectricityPriceTransformer,
+        Constants.procemSolarInverterType    -> data.transformer.procem.SolarInverterTransformer,
+        Constants.procemWeatherType          -> data.transformer.procem.WeatherTransformer,
+        Constants.sechaPowerQualityType      -> data.transformer.secha.PowerQualityTransformer
     )
 
     def getTransformer(

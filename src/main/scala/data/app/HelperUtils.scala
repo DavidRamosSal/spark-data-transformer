@@ -98,7 +98,10 @@ object HelperUtils {
             s"${logPrefix}Usage: DataTransformer <data-type> <date-string> <input-path> (optional arguments)"
         )
         println(
-            s"${logPrefix}  <data-type> : Type of data to process (${Constants.supportedTypes.mkString(", ")})"
+            s"${logPrefix}  <data-type> : Type of data to process, supported types:\n" +
+                Constants.supportedTypes
+                    .map(dataType => s"${logPrefix}    - ${dataType}")
+                    .mkString("\n")
         )
         println(
             s"${logPrefix}  <date-string> : Date string in format YYYY-MM-DD"

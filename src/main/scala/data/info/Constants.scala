@@ -3,11 +3,15 @@ package data.info
 object Constants {
     val logPrefix: String = "DataTransformer: "
 
-    val procemPowerQualityType: String = "procem-power-quality"
-    val procemWeatherType: String      = "procem-weather"
-    val sechaPowerQualityType: String  = "secha-power-quality"
-    val supportedTypes: Seq[String]    = Seq(
+    val procemPowerQualityType: String     = "procem-power-quality"
+    val procemElectricityPriceType: String = "procem-electricity-price"
+    val procemSolarInverterType: String    = "procem-solar-inverter"
+    val procemWeatherType: String          = "procem-weather"
+    val sechaPowerQualityType: String      = "secha-power-quality"
+    val supportedTypes: Seq[String]        = Seq(
         procemPowerQualityType,
+        procemElectricityPriceType,
+        procemSolarInverterType,
         procemWeatherType,
         sechaPowerQualityType
     )

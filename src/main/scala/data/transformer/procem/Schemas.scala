@@ -19,6 +19,44 @@ object Schemas {
         )
     )
 
+    val electricityPriceMetadataSchema: StructType = new StructType(
+        Array(
+            StructField("rtl_id", LongType, false),
+            StructField("area", StringType, false),
+            StructField("datatype", StringType, false),
+            StructField("unit", StringType, false),
+            StructField("name", StringType, false),
+            StructField("path", StringType, true),
+            StructField("device", StringType, false),
+            StructField("confidential", StringType, true),
+            StructField("description", StringType, true)
+        )
+    )
+
+    val solarInverterMetadataSchema: StructType = new StructType(
+        Array(
+            StructField("rtl_id", LongType, false),
+            StructField("registers", StringType, true),
+            StructField("type", StringType, true),
+            StructField("device", StringType, false),
+            StructField("name", StringType, false),
+            StructField("path", StringType, true),
+            StructField("unit", StringType, false),
+            StructField("count", StringType, true),
+            StructField("signed", StringType, true),
+            StructField("wordorder", StringType, true),
+            StructField("byteorder", StringType, true),
+            StructField("datatype", StringType, false),
+            StructField("decimals", StringType, true),
+            StructField("NaN_hex", StringType, true),
+            StructField("read_once", StringType, true),
+            StructField("secondary", StringType, true),
+            StructField("iot_ticket", StringType, true),
+            StructField("inverter", StringType, true),
+            StructField("ip", StringType, true)
+        )
+    )
+
     val weatherMetadataSchema: StructType = new StructType(
         Array(
             StructField("rtl_id", LongType, false),

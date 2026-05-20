@@ -33,7 +33,7 @@ class WeatherTransformer(
 
     private def getMetadata(): DataFrame = {
         // Hardcoded way to interpret the metadata and extract relevant information.
-        // Determines the active measurements, device names, and measurement names (including units if relevant).
+        // Determines the active measurements, device names, and measurement names.
         spark.read
             .schema(Schemas.weatherMetadataSchema)
             .option("header", true)
@@ -42,7 +42,7 @@ class WeatherTransformer(
             .select(
                 col("rtl_id").alias(GeneralUtils.measurementIdColumn),
                 col("device").alias(GeneralUtils.sourceColumn),
-                lower(col("name")).alias(GeneralUtils.measurementNameColumn),
+                col("name").alias(GeneralUtils.measurementNameColumn),
                 lower(col("datatype")).alias(GeneralUtils.measurementDataTypeColumn)
             )
     }

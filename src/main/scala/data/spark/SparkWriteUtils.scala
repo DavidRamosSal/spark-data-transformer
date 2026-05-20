@@ -390,15 +390,21 @@ object SparkWriteUtils {
                     "left_anti"
                 )
 
+            val hasRowsToInsert: Boolean = !rowsToInsert.isEmpty
+
             if (verbose) {
+                val rowsToInsertCount: Long =
+                    if (hasRowsToInsert) rowsToInsert.count() else 0L
                 println(
-                    s"${logPrefix}${rowsToInsert.count()} rows will be appended to table ${table.getFullName()}"
+                    s"${logPrefix}${rowsToInsertCount} rows will be appended to table ${table.getFullName()}"
                 )
             }
 
-            rowsToInsert
-                .writeTo(table.getFullName())
-                .append()
+            if (hasRowsToInsert) {
+                rowsToInsert
+                    .writeTo(table.getFullName())
+                    .append()
+            }
 
             if (table.completeColumn.nonEmpty) {
                 if (

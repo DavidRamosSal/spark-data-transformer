@@ -32,13 +32,16 @@ class WeatherTransformer(
     private def getMetadataPath(): String = procemInfo.metadataPath
 
     private def getMetadata(): DataFrame = {
+        val metadataPath: String = getMetadataPath()
+        GeneralUtils.refreshPathMetadata(spark, metadataPath)
+
         // Hardcoded way to interpret the metadata and extract relevant information.
         // Determines the active measurements, device names, and measurement names.
         spark.read
             .schema(Schemas.weatherMetadataSchema)
             .option("header", true)
             .option("delimiter", ";")
-            .csv(getMetadataPath())
+            .csv(metadataPath)
             .select(
                 col("rtl_id").alias(GeneralUtils.measurementIdColumn),
                 col("device").alias(GeneralUtils.sourceColumn),

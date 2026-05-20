@@ -5,8 +5,9 @@ import data.info.{ArgumentInfo, Constants, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
 import data.transformer.Transformer
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
-import org.apache.spark.sql.functions.{col, collect_list, first, lit, lower, timestamp_millis, trim, when}
+import org.apache.spark.sql.functions.{col, collect_list, first, lit, timestamp_millis, when}
 import org.apache.spark.sql.types.{BooleanType, DataType, DoubleType, IntegerType, LongType, ShortType, StringType}
+import scala.collection.immutable.ArraySeq
 
 object GeneralUtils {
     val logPrefix: String = Constants.logPrefix
@@ -35,6 +36,18 @@ object GeneralUtils {
         "string"  -> StringType,
         "str"     -> StringType
     )
+
+    @SuppressWarnings(Array("CatchException"))
+    def refreshPathMetadata(spark: SparkSession, path: String): Unit = {
+        try {
+            spark.catalog.refreshByPath(path)
+        } catch {
+            case error: Exception =>
+                println(
+                    s"${logPrefix}Warning: Failed to refresh metadata for path ${path}. Exception message: ${error.getMessage}"
+                )
+        }
+    }
 
     def stringToRangeSequence(input: String): Seq[Range] = {
         input
@@ -198,6 +211,16 @@ object GeneralUtils {
 
         val allMeasurementNames: Seq[String] = requiredMeasurementsBySource.values.flatten.toSeq.distinct
 
+        val measurementTypeByName: Map[String, DataType] = metadataDF
+            .select(measurementNameColumn, measurementDataTypeColumn)
+            .distinct()
+            .as[(String, String)]
+            .collect()
+            .toMap
+            .map({ case (name, dataTypeName) =>
+                name -> typeMapping.getOrElse(dataTypeName.trim.toLowerCase, StringType)
+            })
+
         val completeBySourceExpr: Column = requiredMeasurementsBySource.foldLeft(lit(false): Column) {
             case (acc, (source, measurementNames)) =>
                 val sourceCompleteExpr: Column = measurementNames
@@ -206,25 +229,32 @@ object GeneralUtils {
                 when(col(sourceColumn) === lit(source), sourceCompleteExpr).otherwise(acc)
         }
 
-        val dataTypeColumn: Column   = lower(trim(col(measurementDataTypeColumn)))
-        val typedValueColumn: Column = typeMapping.foldLeft(col(valueColumn).cast(StringType): Column) {
-            case (acc, (typeName, sparkType)) =>
-                when(dataTypeColumn === lit(typeName), col(valueColumn).cast(sparkType)).otherwise(acc)
-        }
-
-        dataDF
+        val pivotedDataDF: DataFrame = dataDF
             .join(metadataDF, Seq(measurementIdColumn), "inner")
             .select(
                 col(sourceColumn),
                 col(measurementNameColumn),
                 timestamp_millis(col(timestampColumn)).alias(timestampColumn),
-                typedValueColumn.alias(valueColumn)
+                col(valueColumn).cast(StringType).alias(valueColumn)
             )
             .groupBy(sourceColumn, timestampColumn)
             .pivot(measurementNameColumn, allMeasurementNames)
             .agg(
                 first(col(valueColumn), ignoreNulls = true).alias(valueColumn)
             )
+
+        val typedPivotedDataDF: DataFrame = pivotedDataDF.select(
+            ArraySeq
+                .unsafeWrapArray(pivotedDataDF.columns)
+                .map({ columnName =>
+                    measurementTypeByName
+                        .get(columnName)
+                        .map(sparkType => col(columnName).cast(sparkType).alias(columnName))
+                        .getOrElse(col(columnName))
+                }): _*
+        )
+
+        typedPivotedDataDF
             .withColumn(
                 completeColumn,
                 completeBySourceExpr

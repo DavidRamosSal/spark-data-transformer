@@ -125,7 +125,6 @@ object HelperUtils {
         )
         println(s"${logPrefix}- UC_TOKEN : Access token for Unity Catalog")
         println(s"${logPrefix}- UC_CATALOG : Catalog name for Unity Catalog")
-        println(s"${logPrefix}- UC_TABLE : Table name for Unity Catalog")
         println()
         println(
             s"${logPrefix}The following environment variables are optional:"

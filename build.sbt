@@ -10,6 +10,8 @@ val scapeGoatVersion: String = "3.3.4"
 
 libraryDependencies += "com.softwaremill.sttp.client4" %% "core"                     % SttpVersion
 libraryDependencies += "org.apache.spark"              %% "spark-connect-client-jvm" % SparkVersion
+libraryDependencies += "org.apache.spark"              %% "spark-sql"                % SparkVersion % Test
+libraryDependencies += "org.scalatest"                 %% "scalatest"                % "3.2.20"     % Test
 addCompilerPlugin(
     "com.sksamuel.scapegoat" % s"scalac-scapegoat-plugin_2.13.18" % scapeGoatVersion
 )
@@ -17,6 +19,16 @@ addCompilerPlugin(
 Compile / run / mainClass := Some(MainClass)
 Compile / scalacOptions += "-Xlint"
 Compile / scalacOptions += "-P:scapegoat:dataDir:target/scapegoat"
+Test / classLoaderLayeringStrategy := ClassLoaderLayeringStrategy.Flat
+Test / parallelExecution           := false
+Test / fork                        := true
+Test / fullClasspath ~= { cp =>
+    cp.filterNot(entry => entry.data.getName.startsWith("spark-connect-shims_2.13"))
+}
+Test / envVars ++= Map(
+    "SPARK_LOCAL_IP"       -> "127.0.0.1",
+    "SPARK_LOCAL_HOSTNAME" -> "localhost"
+)
 
 assembly / mainClass             := Some(MainClass)
 assembly / assemblyJarName       := s"${name.value}-${version.value}.jar"

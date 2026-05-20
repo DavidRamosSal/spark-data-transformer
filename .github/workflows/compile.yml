@@ -43,3 +43,13 @@ jobs:
             echo "Assembly produced warnings. Failing build."
             exit 1
           fi
+
+      - name: Run tests (fail on warnings)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sbt test | tee sbt-test.log
+          if grep -q '\[warn\]' sbt-test.log; then
+              echo "Tests produced warnings. Failing build."
+              exit 1
+          fi

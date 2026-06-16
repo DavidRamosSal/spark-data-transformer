@@ -6,6 +6,7 @@ Scala application for transforming input CSV data with Spark Connect and writing
 
 - Supports data transformer type `procem-power-quality`
 - Supports data transformer type `secha-power-quality`
+- Supports data transformer type `kempower-ev-transactions`
 - Uses Spark Connect client (`org.apache.spark:spark-connect-client-jvm`)
 - Builds an executable fat JAR via `sbt-assembly`
 - Includes Scapegoat static analysis during compile
@@ -74,10 +75,10 @@ bash run_app.sh <data-type> <date-string> <input-path> [optional arguments]
 
 Arguments:
 
-- `<data-type>`: one of `procem-power-quality`, `secha-power-quality`
-- `<date-string>`: date in `YYYY-MM-DD`
+- `<data-type>`: one of `procem-power-quality`, `secha-power-quality`, `kempower-ev-transactions`
+- `<date-string>`: date in `YYYY-MM-DD`; not used by `kempower-ev-transactions`
 - `<input-path>`: base path to input CSV files
-- `[optional arguments]`: transformer-specific extras (for example metadata path)
+- `[optional arguments]`: transformer-specific extras; `<input-file-name>` is required for `kempower-ev-transactions`
 
 Example:
 

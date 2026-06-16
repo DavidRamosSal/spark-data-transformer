@@ -471,15 +471,18 @@ object SparkWriteUtils {
         try {
             val spark: SparkSession = dataDF.sparkSession
 
-            val mainIdentifierColumn: String =
-                table.identifierColumns.headOption.getOrElse {
-                    throw new RuntimeException(
-                        s"Table ${table.getFullName()} does not have any identifier columns defined."
-                    )
+            val tableDataFullColumnsDF: DataFrame =
+                if (table.filterByMainIdentifier) {
+                    val mainIdentifierColumn: String =
+                        table.identifierColumns.headOption.getOrElse {
+                            throw new RuntimeException(
+                                s"Table ${table.getFullName()} does not have any identifier columns defined."
+                            )
+                        }
+                    dataDF.filter(col(mainIdentifierColumn) === table.table)
+                } else {
+                    dataDF
                 }
-
-            val tableDataFullColumnsDF: DataFrame = dataDF
-                .filter(col(mainIdentifierColumn) === table.table)
 
             if (tableDataFullColumnsDF.isEmpty) {
                 println(

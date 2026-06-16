@@ -8,7 +8,8 @@ final case class TableInfo(
     comment: Option[String],
     identifierColumns: Seq[String],
     valueColumns: Option[Seq[String]],
-    completeColumn: Option[String]
+    completeColumn: Option[String],
+    filterByMainIdentifier: Boolean = true
 ) {
     def getFullName(): String = {
         s"${catalog}.${schema}.${table}"

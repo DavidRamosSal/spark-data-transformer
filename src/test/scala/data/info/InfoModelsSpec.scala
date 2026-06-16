@@ -29,5 +29,6 @@ class InfoModelsSpec extends AnyFunSuite with Matchers {
 
         tableInfo.getFullName() shouldBe "main.bronze.events"
         tableInfo.getSchemaInfo() shouldBe SchemaInfo("main", "bronze")
+        tableInfo.filterByMainIdentifier shouldBe true
     }
 }

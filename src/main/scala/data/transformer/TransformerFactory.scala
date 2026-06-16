@@ -12,7 +12,8 @@ object TransformerFactory {
         Constants.procemElectricityPriceType -> data.transformer.procem.ElectricityPriceTransformer,
         Constants.procemSolarInverterType    -> data.transformer.procem.SolarInverterTransformer,
         Constants.procemWeatherType          -> data.transformer.procem.WeatherTransformer,
-        Constants.sechaPowerQualityType      -> data.transformer.secha.PowerQualityTransformer
+        Constants.sechaPowerQualityType      -> data.transformer.secha.PowerQualityTransformer,
+        Constants.kempowerEVTransactionsType -> data.transformer.kempower.EVTransactionsTransformer
     )
 
     def getTransformer(

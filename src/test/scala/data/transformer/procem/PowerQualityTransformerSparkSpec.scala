@@ -129,6 +129,7 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
             tableInfo.table shouldBe "devA"
             tableInfo.identifierColumns shouldBe Seq("device_name", "timestamp")
             tableInfo.completeColumn shouldBe Some("complete")
+            tableInfo.filterByMainIdentifier shouldBe true
             tableInfo.valueColumns.getOrElse(Seq.empty) should contain theSameElementsAs Seq("voltagev", "currenta")
         } finally {
             deleteRecursively(tempDir)

@@ -55,6 +55,8 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
             eventRow.getAs[Double]("fhz") shouldBe 49.9
             Option(eventRow.getAs[Any]("pw")) shouldBe None
             eventRow.getAs[Double]("p1l1") shouldBe 1.1
+
+            transformer.getTableInfo("device_42").filterByMainIdentifier shouldBe true
         } finally {
             deleteRecursively(tempDir)
         }

@@ -1,0 +1,61 @@
+#!/bin/bash
+
+CURRENT_DIR=$(pwd)
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+ENV_FILE=${SCRIPT_DIR}/.env
+
+LOG_FILE_CURRENT=$(pwd)/data-transformer-output.log
+LOG_FILE_HISTORY=$(pwd)/data-transformer-history.log
+CONSTANTS_FILE=${SCRIPT_DIR}/src/main/scala/data/info/Constants.scala
+BUILD_SBT_FILE=${SCRIPT_DIR}/build.sbt
+LOG_IDENTIFIER=$(sed -n 's/.*logPrefix.*"\([^"]*\)".*/\1/p' ${CONSTANTS_FILE} | head -n 1)
+
+# Use build.sbt to extract required information
+MAIN_CLASS=$(sed -n 's/.*MainClass.*"\([^"]*\)".*/\1/p' ${BUILD_SBT_FILE} | head -n 1)
+SCALA_VERSION_FULL=$(sed -n 's/.*scalaVersion.*:=.*"\([^"]*\)".*/\1/p' ${BUILD_SBT_FILE} | head -n 1)
+SCALA_VERSION=$(echo ${SCALA_VERSION_FULL} | cut -d "." -f 1,2)
+APP_NAME=$(sed -n 's/.*name.*:=.*"\([^"]*\)".*/\1/p' ${BUILD_SBT_FILE} | head -n 1)
+APP_VERSION=$(sed -n 's/.*version.*:=.*"\([^"]*\)".*/\1/p' ${BUILD_SBT_FILE} | head -n 1)
+COMPILE_TARGET=${SCRIPT_DIR}/target/scala-${SCALA_VERSION}/${APP_NAME}-${APP_VERSION}.jar
+
+cd ${SCRIPT_DIR}
+
+# If the jar file does not exist, compile the project
+if [ ! -f ${COMPILE_TARGET} ]
+then
+    bash compile_app.sh
+    RETURN_CODE=$?
+    if [ ${RETURN_CODE} -ne 0 ]
+    then
+        echo "Compilation failed with return code ${RETURN_CODE}. Exiting."
+        exit ${RETURN_CODE}
+    fi
+fi
+
+if [ ! -f ${ENV_FILE} ]
+then
+    echo "Environment file not found at ${ENV_FILE}. Exiting."
+    exit 1
+fi
+
+# export environment variables from .env file
+set -a
+source .env
+set +a
+
+# Required by Arrow when running on Java 17+ (used by Spark Connect client).
+JAVA_OPENS="--add-opens=java.base/java.nio=ALL-UNNAMED"
+JAVA_RUN_OPTS="${JAVA_OPENS} ${JAVA_RUN_OPTS}"
+
+java ${JAVA_RUN_OPTS} -jar ${COMPILE_TARGET} "$@" > ${LOG_FILE_CURRENT} 2>&1
+RETURN_CODE=$?
+
+# Append current log to history and print relevant lines to console
+cat ${LOG_FILE_CURRENT} >> ${LOG_FILE_HISTORY}
+grep "${LOG_IDENTIFIER}" "${LOG_FILE_CURRENT}" | while IFS= read -r line
+do
+    echo "${line#${LOG_IDENTIFIER}}"
+done
+
+cd ${CURRENT_DIR}
+exit ${RETURN_CODE}

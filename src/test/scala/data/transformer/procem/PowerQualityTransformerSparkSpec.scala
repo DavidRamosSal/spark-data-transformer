@@ -4,14 +4,101 @@ import data.info.SchemaInfo
 import data.info.procem.ProcemInfo
 import data.testsupport.SparkLocalSession
 import org.apache.spark.sql.Row
+import org.apache.spark.sql.types.{BooleanType, DoubleType, StringType, TimestampType}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
+import java.sql.Timestamp
+import java.util.Locale
 import scala.jdk.CollectionConverters.IteratorHasAsScala
 
+private final case class ProcemFixtureMeasurement(
+    id: Long,
+    source: String,
+    outputColumn: String,
+    dataType: String
+)
+
 class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with SparkLocalSession {
+
+    private val powerQualityMetadataFixtures: Seq[Path] = Seq(
+        Path.of("src/main/scala/data/transformer/procem/Kampusareena_Laatuvahti_measurement_IDs.csv"),
+        Path.of("src/main/scala/data/transformer/procem/Marjamaki_measurement_IDs.csv")
+    )
+
+    powerQualityMetadataFixtures.foreach({ metadataPath =>
+        test(
+            s"getData should preserve every current output column and value for ${metadataPath.getFileName}"
+        ) {
+            val measurements: Seq[ProcemFixtureMeasurement] = readFixtureMeasurements(metadataPath)
+            val duplicateOutputColumns: Map[(String, String), Seq[ProcemFixtureMeasurement]] = measurements
+                .groupBy(measurement => (measurement.source, measurement.outputColumn))
+                .filter({ case (_, groupedMeasurements) => groupedMeasurements.size > 1 })
+
+            withClue("The fixture must assign each output column only once per source: ") {
+                duplicateOutputColumns shouldBe empty
+            }
+            measurements.map(_.dataType).distinct shouldBe Seq("float")
+
+            val tempDir: Path = Files.createTempDirectory("procem-transformer-contract-test-")
+            try {
+                val inputDir: Path  = Files.createDirectories(tempDir.resolve("input"))
+                val timestamp: Long = 1716200000000L
+                val input: String = measurements
+                    .map(measurement => s"${measurement.id}\t${fixtureValue(measurement)}\t${timestamp}")
+                    .mkString("", "\n", "\n")
+
+                writeFile(inputDir.resolve("2026-05-20_part_001.csv"), input)
+
+                val transformer = new PowerQualityTransformer(
+                    spark,
+                    ProcemInfo(
+                        inputPathBase = inputDir.toString,
+                        metadataPath = metadataPath.toString,
+                        consideredIds = None,
+                        schemaInfo = SchemaInfo("main", "procem")
+                    )
+                )
+
+                val result = transformer.getData("2026-05-20")
+                val expectedColumns: Set[String] = measurements.map(_.outputColumn).toSet ++ Set(
+                    "device_name",
+                    "timestamp",
+                    "complete"
+                )
+
+                result.columns.toSet shouldBe expectedColumns
+                result.schema.fields.map(field => field.name -> field.dataType).toMap shouldBe (
+                    measurements.map(_.outputColumn -> DoubleType).toMap ++ Map(
+                        "device_name" -> StringType,
+                        "timestamp"   -> TimestampType,
+                        "complete"    -> BooleanType
+                    )
+                )
+
+                val rowsBySource: Map[String, Row] = result
+                    .collect()
+                    .map(row => row.getAs[String]("device_name") -> row)
+                    .toMap
+
+                rowsBySource.keySet shouldBe measurements.map(_.source).toSet
+                rowsBySource.values.foreach({ row =>
+                    row.getAs[Timestamp]("timestamp") shouldBe new Timestamp(timestamp)
+                    row.getAs[Boolean]("complete") shouldBe true
+                })
+                measurements.foreach({ measurement =>
+                    withClue(s"${measurement.source}.${measurement.outputColumn}: ") {
+                        rowsBySource(measurement.source)
+                            .getAs[Double](measurement.outputColumn) shouldBe fixtureValue(measurement).toDouble
+                    }
+                })
+            } finally {
+                deleteRecursively(tempDir)
+            }
+        }
+    })
 
     test("getData should support mixed boolean and numeric measurement types") {
         val tempDir: Path = Files.createTempDirectory("procem-transformer-mixed-types-test-")
@@ -138,6 +225,38 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
 
     private def writeFile(path: Path, content: String): Unit = {
         Files.writeString(path, content, StandardCharsets.UTF_8)
+    }
+
+    private def readFixtureMeasurements(metadataPath: Path): Seq[ProcemFixtureMeasurement] = {
+        Files
+            .readAllLines(metadataPath, StandardCharsets.UTF_8)
+            .toArray(new Array[String](0))
+            .toSeq
+            .drop(1)
+            .map(_.split(";", -1))
+            .filter(fields => fields(8) == "x")
+            .map({ fields =>
+                val sourceParts: Array[String] = fields(4).split("_", -1)
+                withClue(s"Invalid source name in ${metadataPath}: ${fields(4)}: ") {
+                    sourceParts.length should be >= 2
+                }
+
+                val unitSuffix: String = fields(6) match {
+                    case "" | "NaN" | "%" | "Hz" => ""
+                    case unit                       => unit
+                }
+
+                ProcemFixtureMeasurement(
+                    id = fields(0).toLong,
+                    source = sourceParts(1),
+                    outputColumn = s"${fields(2)}${unitSuffix}".toLowerCase(Locale.ROOT),
+                    dataType = fields(3).toLowerCase(Locale.ROOT)
+                )
+            })
+    }
+
+    private def fixtureValue(measurement: ProcemFixtureMeasurement): String = {
+        s"${measurement.id}.25"
     }
 
     private def deleteRecursively(path: Path): Unit = {

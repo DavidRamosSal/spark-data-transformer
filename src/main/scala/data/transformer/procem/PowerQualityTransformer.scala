@@ -4,7 +4,7 @@ import data.info.{ArgumentInfo, SchemaInfo, TableInfo}
 import data.info.procem.ProcemInfo
 import data.transformer.{Transformer, TransformerHelp}
 import org.apache.spark.sql.{DataFrame, SparkSession}
-import org.apache.spark.sql.functions.{col, concat, get, lit, lower, split, when}
+import org.apache.spark.sql.functions.{coalesce, col, concat, get, lit, lower, split, when}
 import org.apache.spark.storage.StorageLevel
 
 class PowerQualityTransformer(
@@ -16,9 +16,9 @@ class PowerQualityTransformer(
     }
 
     override def getSources(dateString: String): Seq[String] = {
-        // dateString is not needed for ProCem source extraction
+        // dateString is not needed because all devices are written to one fixed table
 
-        GeneralUtils.getSources(metadataDF)
+        Seq(tableName)
     }
 
     override def getSchemaInfo(): SchemaInfo = {
@@ -26,7 +26,19 @@ class PowerQualityTransformer(
     }
 
     override def getTableInfo(sourceName: String): TableInfo = {
-        GeneralUtils.getDefaultTableInfo(procemInfo, metadataDF, sourceName, tableCreationComment)
+        // sourceName is not needed because this transformer has one fixed table
+
+        TableInfo(
+            catalog = procemInfo.schemaInfo.catalog,
+            schema = procemInfo.schemaInfo.schema,
+            table = tableName,
+            comment = Some(tableCreationComment),
+            identifierColumns = GeneralUtils.identifierColumns,
+            valueColumns = Some(GeneralUtils.getMeasurementNames(metadataDF)),
+            completeColumn = Some(GeneralUtils.completeColumn),
+            filterByMainIdentifier = false,
+            columnComments = getColumnComments()
+        )
     }
 
     private def getMetadataPath(): String = procemInfo.metadataPath
@@ -59,9 +71,44 @@ class PowerQualityTransformer(
                     )
                 )
                     .alias(GeneralUtils.measurementNameColumn),
-                lower(col("datatype")).alias(GeneralUtils.measurementDataTypeColumn)
+                lower(col("datatype")).alias(GeneralUtils.measurementDataTypeColumn),
+                coalesce(col("unit"), lit("")).alias(metadataUnitColumn),
+                coalesce(col("description"), lit("")).alias(metadataDescriptionColumn)
             )
     }
+
+    private def getColumnComments(): Map[String, String] = {
+        metadataDF
+            .select(
+                col(GeneralUtils.measurementNameColumn),
+                col(metadataUnitColumn),
+                col(metadataDescriptionColumn)
+            )
+            .distinct()
+            .collect()
+            .groupBy(row => row.getString(0))
+            .map({ case (columnName, rows) =>
+                val units: String = rows
+                    .map(_.getString(1))
+                    .filter(_.nonEmpty)
+                    .distinct
+                    .sorted
+                    .mkString(" | ")
+                val descriptions: String = rows
+                    .map(_.getString(2))
+                    .filter(_.nonEmpty)
+                    .distinct
+                    .sorted
+                    .mkString(" | ")
+
+                columnName -> s"Unit: ${units}, Description: ${descriptions}"
+            })
+    }
+
+    private val tableName: String = "power_quality_measurements_procem"
+
+    private val metadataUnitColumn: String        = "measurement_unit"
+    private val metadataDescriptionColumn: String = "measurement_description"
 
     private val tableCreationComment: String =
         "Power quality measurements from a ProCem data source."
@@ -72,6 +119,8 @@ class PowerQualityTransformer(
 
 object PowerQualityTransformer extends TransformerHelp[PowerQualityTransformer] {
     val transformerName: String = "ProCem PowerQualityTransformer"
+
+    override def requiresDate: Boolean = true
 
     override def printTransformerHelp(): Unit = {
         GeneralUtils.printTransformerHelp(transformerName)

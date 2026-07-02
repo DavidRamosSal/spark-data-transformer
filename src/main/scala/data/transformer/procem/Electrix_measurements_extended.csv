@@ -1,0 +1,245 @@
+Name in 1 min data;Name in event data;Data type;Unit;Coefficient;Explanation
+meter;meter;int;;;meter specific id number
+id;id;int;;;timestamp and meter specific id number for the measurements
+timestamp;timestamp;string;;;timestamp in UTC time in ISO-8601 format
+fhz;freq;float;Hz;1;fundamental power line frequency
+ul1v;UL1;float;V;uk;voltage for phase L1
+ul2v;UL2;float;V;uk;voltage for phase L2
+ul3v;UL3;float;V;uk;voltage for phase L3
+ul12v;U12;float;V;uk;line voltage between L1 and L2
+ul23v;U23;float;V;uk;line voltage between L2 and L3
+ul31v;U31;float;V;uk;line voltage between L3 and L1
+il1a;IL1;float;A;ik;current for phase L1
+il2a;IL2;float;A;ik;current for phase L2
+il3a;IL3;float;A;ik;current for phase L3
+i_n;IN;float;A;ik;current for neutral line
+dl1;TDUL1;float;%;1;voltage distortion relative to fundamental phase L1
+dl2;TDUL2;float;%;1;voltage distortion relative to fundamental phase L2
+dl3;TDUL3;float;%;1;voltage distortion relative to fundamental phase L3
+tdil1;TDIL1;float;%;1;current distortion phase L1
+tdil2;TDIL2;float;%;1;current distortion phase L2
+tdil3;TDIL3;float;%;1;current distortion phase L3
+p1l1;P1L1;float;W;ik * uk;fundamental active power phase L1
+p1l2;P1L2;float;W;ik * uk;fundamental active power phase L2
+p1l3;P1L3;float;W;ik * uk;fundamental active power phase L3
+q1l1;Q1L1;float;var;ik * uk;fundamental reactive power phase L1
+q1l2;Q1L2;float;var;ik * uk;fundamental reactive power phase L2
+q1l3;Q1L3;float;var;ik * uk;fundamental reactive power phase L3
+dpfl1;DPFL1;float;-;1;Displacement Power Factor cosy phase L1
+dpfl2;DPFL2;float;-;1;Displacement Power Factor cosy phase L2
+dpfl3;DPFL3;float;-;1;Displacement Power Factor cosy phase L3
+u0u1;U0/U1;float;%;1;Voltage unbalance U0/U1, zero component percentage of the positive phase sequence component
+u2u1;U2/U1;float;%;1;Voltage unbalance U2/U1, negative phase sequence component percentage of the positive phase sequence component
+pw;;float;W;ik * uk;Three-phase active power
+qfryzevar;;float;var;ik * uk;Three-phase Fryze reactive power
+q1var;;float;var;ik * uk;Three-phase fundamental reactive power
+pl1w;;float;W;ik * uk;Active power phase L1
+pl2w;;float;W;ik * uk;Active power phase L2
+pl3w;;float;W;ik * uk;Active power phase L3
+qfryzel1var;;float;var;ik * uk;Fryze reactive power phase L1
+qfryzel2var;;float;var;ik * uk;Fryze reactive power phase L2
+qfryzel3var;;float;var;ik * uk;Fryze reactive power phase L3
+sva;;float;VA;ik * uk;Three-phase apparent power
+sl1va;;float;VA;ik * uk;Apparent power phase L1
+sl2va;;float;VA;ik * uk;Apparent power phase L2
+sl3va;;float;VA;ik * uk;Apparent power phase L3
+s1l1;;float;VA;ik * uk;Fundamental apparent power phase L1
+s1l2;;float;VA;ik * uk;Fundamental apparent power phase L2
+s1l3;;float;VA;ik * uk;Fundamental apparent power phase L3
+pfl1;;float;-;1;Power factor phase L1
+pfl2;;float;-;1;Power factor phase L2
+pfl3;;float;-;1;Power factor phase L3
+ep10wh;;float;kWh;ik * uk;Import active energy counter
+ep_10wh;;float;kWh;ik * uk;Export active energy counter
+eq10varh;;float;kvarh;ik * uk;Import reactive energy counter
+eq_10varh;;float;kvarh;ik * uk;Export reactive energy counter
+eq1_pos;;float;kvarh;ik * uk;Import fundamental reactive energy counter
+eq1_neg;;float;kvarh;ik * uk;Export fundamental reactive energy counter
+u1l1;;float;V;uk;Fundamental voltage phase L1
+u3l1;;float;%;1;3rd harmonic voltage component relative to fundamental phase L1
+u5l1;;float;%;1;5th harmonic voltage component relative to fundamental phase L1
+u7l1;;float;%;1;7th harmonic voltage component relative to fundamental phase L1
+u9l1;;float;%;1;9th harmonic voltage component relative to fundamental phase L1
+u11l1;;float;%;1;11th harmonic voltage component relative to fundamental phase L1
+u13l1;;float;%;1;13th harmonic voltage component relative to fundamental phase L1
+u15l1;;float;%;1;15th harmonic voltage component relative to fundamental phase L1
+u17l1;;float;%;1;17th harmonic voltage component relative to fundamental phase L1
+u19l1;;float;%;1;19th harmonic voltage component relative to fundamental phase L1
+u21l1;;float;%;1;21st harmonic voltage component relative to fundamental phase L1
+u23l1;;float;%;1;23rd harmonic voltage component relative to fundamental phase L1
+u25l1;;float;%;1;25th harmonic voltage component relative to fundamental phase L1
+u27l1;;float;%;1;27th harmonic voltage component relative to fundamental phase L1
+u29l1;;float;%;1;29th harmonic voltage component relative to fundamental phase L1
+u31l1;;float;%;1;31st harmonic voltage component relative to fundamental phase L1
+u33l1;;float;%;1;33rd harmonic voltage component relative to fundamental phase L1
+u35l1;;float;%;1;35th harmonic voltage component relative to fundamental phase L1
+u37l1;;float;%;1;37th harmonic voltage component relative to fundamental phase L1
+u39l1;;float;%;1;39th harmonic voltage component relative to fundamental phase L1
+u1l2;;float;V;uk;Fundamental voltage phase L2
+u3l2;;float;%;1;3rd harmonic voltage component relative to fundamental phase L2
+u5l2;;float;%;1;5th harmonic voltage component relative to fundamental phase L2
+u7l2;;float;%;1;7th harmonic voltage component relative to fundamental phase L2
+u9l2;;float;%;1;9th harmonic voltage component relative to fundamental phase L2
+u11l2;;float;%;1;11th harmonic voltage component relative to fundamental phase L2
+u13l2;;float;%;1;13th harmonic voltage component relative to fundamental phase L2
+u15l2;;float;%;1;15th harmonic voltage component relative to fundamental phase L2
+u17l2;;float;%;1;17th harmonic voltage component relative to fundamental phase L2
+u19l2;;float;%;1;19th harmonic voltage component relative to fundamental phase L2
+u21l2;;float;%;1;21st harmonic voltage component relative to fundamental phase L2
+u23l2;;float;%;1;23rd harmonic voltage component relative to fundamental phase L2
+u25l2;;float;%;1;25th harmonic voltage component relative to fundamental phase L2
+u27l2;;float;%;1;27th harmonic voltage component relative to fundamental phase L2
+u29l2;;float;%;1;29th harmonic voltage component relative to fundamental phase L2
+u31l2;;float;%;1;31st harmonic voltage component relative to fundamental phase L2
+u33l2;;float;%;1;33rd harmonic voltage component relative to fundamental phase L2
+u35l2;;float;%;1;35th harmonic voltage component relative to fundamental phase L2
+u37l2;;float;%;1;37th harmonic voltage component relative to fundamental phase L2
+u39l2;;float;%;1;39th harmonic voltage component relative to fundamental phase L2
+u1l3;;float;V;uk;Fundamental voltage phase L3
+u3l3;;float;%;1;3rd harmonic voltage component relative to fundamental phase L3
+u5l3;;float;%;1;5th harmonic voltage component relative to fundamental phase L3
+u7l3;;float;%;1;7th harmonic voltage component relative to fundamental phase L3
+u9l3;;float;%;1;9th harmonic voltage component relative to fundamental phase L3
+u11l3;;float;%;1;11th harmonic voltage component relative to fundamental phase L3
+u13l3;;float;%;1;13th harmonic voltage component relative to fundamental phase L3
+u15l3;;float;%;1;15th harmonic voltage component relative to fundamental phase L3
+u17l3;;float;%;1;17th harmonic voltage component relative to fundamental phase L3
+u19l3;;float;%;1;19th harmonic voltage component relative to fundamental phase L3
+u21l3;;float;%;1;21st harmonic voltage component relative to fundamental phase L3
+u23l3;;float;%;1;23rd harmonic voltage component relative to fundamental phase L3
+u25l3;;float;%;1;25th harmonic voltage component relative to fundamental phase L3
+u27l3;;float;%;1;27th harmonic voltage component relative to fundamental phase L3
+u29l3;;float;%;1;29th harmonic voltage component relative to fundamental phase L3
+u31l3;;float;%;1;31st harmonic voltage component relative to fundamental phase L3
+u33l3;;float;%;1;33rd harmonic voltage component relative to fundamental phase L3
+u35l3;;float;%;1;35th harmonic voltage component relative to fundamental phase L3
+u37l3;;float;%;1;37th harmonic voltage component relative to fundamental phase L3
+u39l3;;float;%;1;39th harmonic voltage component relative to fundamental phase L3
+i1l1;;float;A;ik;Fundamental current phase L1
+i3l1;;float;%;1;3rd harmonic current component relative to fundamental phase L1
+i5l1;;float;%;1;5th harmonic current component relative to fundamental phase L1
+i7l1;;float;%;1;7th harmonic current component relative to fundamental phase L1
+i9l1;;float;%;1;9th harmonic current component relative to fundamental phase L1
+i11l1;;float;%;1;11th harmonic current component relative to fundamental phase L1
+i13l1;;float;%;1;13th harmonic current component relative to fundamental phase L1
+i15l1;;float;%;1;15h harmonic current component relative to fundamental phase L1
+i17l1;;float;%;1;17th harmonic current component relative to fundamental phase L1
+i19l1;;float;%;1;19th harmonic current component relative to fundamental phase L1
+i21l1;;float;%;1;21st harmonic current component relative to fundamental phase L1
+i23l1;;float;%;1;23rd harmonic current component relative to fundamental phase L1
+i25l1;;float;%;1;25th harmonic current component relative to fundamental phase L1
+i27l1;;float;%;1;27th harmonic current component relative to fundamental phase L1
+i29l1;;float;%;1;29th harmonic current component relative to fundamental phase L1
+i31l1;;float;%;1;31st harmonic current component relative to fundamental phase L1
+i33l1;;float;%;1;33rd harmonic current component relative to fundamental phase L1
+i35l1;;float;%;1;35th harmonic current component relative to fundamental phase L1
+i37l1;;float;%;1;37th harmonic current component relative to fundamental phase L1
+i39l1;;float;%;1;39th harmonic current component relative to fundamental phase L1
+i1l2;;float;A;ik;Fundamental current phase L2
+i3l2;;float;%;1;3rd harmonic current component relative to fundamental phase L2
+i5l2;;float;%;1;5th harmonic current component relative to fundamental phase L2
+i7l2;;float;%;1;7th harmonic current component relative to fundamental phase L2
+i9l2;;float;%;1;9th harmonic current component relative to fundamental phase L2
+i11l2;;float;%;1;11th harmonic current component relative to fundamental phase L2
+i13l2;;float;%;1;13th harmonic current component relative to fundamental phase L2
+i15l2;;float;%;1;15h harmonic current component relative to fundamental phase L2
+i17l2;;float;%;1;17th harmonic current component relative to fundamental phase L2
+i19l2;;float;%;1;19th harmonic current component relative to fundamental phase L2
+i21l2;;float;%;1;21st harmonic current component relative to fundamental phase L2
+i23l2;;float;%;1;23rd harmonic current component relative to fundamental phase L2
+i25l2;;float;%;1;25th harmonic current component relative to fundamental phase L2
+i27l2;;float;%;1;27th harmonic current component relative to fundamental phase L2
+i29l2;;float;%;1;29th harmonic current component relative to fundamental phase L2
+i31l2;;float;%;1;31st harmonic current component relative to fundamental phase L2
+i33l2;;float;%;1;33rd harmonic current component relative to fundamental phase L2
+i35l2;;float;%;1;35th harmonic current component relative to fundamental phase L2
+i37l2;;float;%;1;37th harmonic current component relative to fundamental phase L2
+i39l2;;float;%;1;39th harmonic current component relative to fundamental phase L2
+i1l3;;float;A;ik;Fundamental current phase L3
+i3l3;;float;%;1;3rd harmonic current component relative to fundamental phase L3
+i5l3;;float;%;1;5th harmonic current component relative to fundamental phase L3
+i7l3;;float;%;1;7th harmonic current component relative to fundamental phase L3
+i9l3;;float;%;1;9th harmonic current component relative to fundamental phase L3
+i11l3;;float;%;1;11th harmonic current component relative to fundamental phase L3
+i13l3;;float;%;1;13th harmonic current component relative to fundamental phase L3
+i15l3;;float;%;1;15h harmonic current component relative to fundamental phase L3
+i17l3;;float;%;1;17th harmonic current component relative to fundamental phase L3
+i19l3;;float;%;1;19th harmonic current component relative to fundamental phase L3
+i21l3;;float;%;1;21st harmonic current component relative to fundamental phase L3
+i23l3;;float;%;1;23rd harmonic current component relative to fundamental phase L3
+i25l3;;float;%;1;25th harmonic current component relative to fundamental phase L3
+i27l3;;float;%;1;27th harmonic current component relative to fundamental phase L3
+i29l3;;float;%;1;29th harmonic current component relative to fundamental phase L3
+i31l3;;float;%;1;31st harmonic current component relative to fundamental phase L3
+i33l3;;float;%;1;33rd harmonic current component relative to fundamental phase L3
+i35l3;;float;%;1;35th harmonic current component relative to fundamental phase L3
+i37l3;;float;%;1;37th harmonic current component relative to fundamental phase L3
+i39l3;;float;%;1;39th harmonic current component relative to fundamental phase L3
+udcl1;;float;V;uk;DC voltage phase L1
+udcl2;;float;V;uk;DC voltage phase L2
+udcl3;;float;V;uk;DC voltage phase L3
+idcl1;;float;A;ik;DC current phase L1
+idcl2;;float;A;ik;DC current phase L2
+idcl3;;float;A;ik;DC current phase L3
+idcn;;float;A;ik;DC neutral line current
+udcl12;;float;V;uk;DC line voltage between L1 and L2
+udcl23;;float;V;uk;DC line voltage between L2 and L3
+udcl31;;float;V;uk;DC line voltage between L3 and L1
+udevl1;;float;%;1;Voltage under deviation (IEC 61000-4-30:2015, Annex D) phase L1
+udevl2;;float;%;1;Voltage under deviation (IEC 61000-4-30:2015, Annex D) phase L2
+udevl3;;float;%;1;Voltage under deviation (IEC 61000-4-30:2015, Annex D) phase L3
+odevl1;;float;%;1;Voltage over deviation (IEC 61000-4-30:2015, Annex D) phase L1
+odevl2;;float;%;1;Voltage over deviation (IEC 61000-4-30:2015, Annex D) phase L2
+odevl3;;float;%;1;Voltage over deviation (IEC 61000-4-30:2015, Annex D) phase L3
+uminl1v;;float;V;uk;Min  20 ms voltage phase L1
+uminl2v;;float;V;uk;Min  20 ms voltage phase L2
+uminl3v;;float;V;uk;Min  20 ms voltage phase L3
+umaxl1v;;float;V;uk;Max  20 ms voltage phase L1
+umaxl2v;;float;V;uk;Max  20 ms voltage phase L2
+umaxl3v;;float;V;uk;Max  20 ms voltage phase L3
+uminl12;;float;V;uk;Min 20 ms line voltage between L1 and L2
+uminl23;;float;V;uk;Min 20 ms line voltage between L2 and L3
+uminl31;;float;V;uk;Min 20 ms line voltage between L3 and L1
+umaxl12;;float;V;uk;Max 20 ms line voltage between L1 and L2
+umaxl23;;float;V;uk;Max 20 ms line voltage between L2 and L3
+umaxl31;;float;V;uk;Max 20 ms line voltage between L3 and L1
+iminl1a;;float;A;ik;Min 20 ms current phase L1
+iminl2a;;float;A;ik;Min 20 ms current phase L2
+iminl3a;;float;A;ik;Min 20 ms current phase L3
+imaxl1a;;float;A;ik;Max 20 ms current phase L1
+imaxl2a;;float;A;ik;Max 20 ms current phase L2
+imaxl3a;;float;A;ik;Max 20 ms current phase L3
+imaxn;;float;A;ik;Max 20 ms neutral line current
+dmax;;float;%;1;Max voltage distortion relative to fundamental max
+tdimax;;float;%;1;Max current distortion
+u0u1max;;float;%;1;Voltage unbalance U2/U1 max
+u2u1max;;float;%;1;Voltage unbalance U0/U1 max
+pfmin;;float;-;1;Power factor min
+dpfmin;;float;-;1;Min Displacement Power Factor
+pstl1;;float;-;1;Short Term Flicker Perceptibility phase L1, value -1 represents a missing value
+pstl2;;float;-;1;Short Term Flicker Perceptibility phase L2, value -1 represents a missing value
+pstl3;;float;-;1;Short Term Flicker Perceptibility phase L3, value -1 represents a missing value
+t1;;float;°C;1;Temperature 1
+t2;;float;°C;1;Temperature 2
+t3;;float;°C;1;Temperature 3
+t4;;float;°C;1;Temperature 4
+jd;;int;d;1;Julian date day
+js;;int;s;1;Julian date second
+jus;;int;μs;1;Julian date microsecond
+rec_source;;string;;1;Source/reason of recording
+rec_no;;int;;1;Record number, gives the order of measurements
+io;;string;;1;IO states
+flagged;;string;;1;Measurement flagged Y/N
+periods;;int;;1;Number of 10 ms periods
+samples;;string;;1;Number of samples
+calc_t;;int;μs;1;Calculation time
+m0peak_t;;int;μs;1;Execution time
+crc_status;;string;2;1;CRC status OK/ERROR
+io1;;int;;1;Counter IO1
+io2;;int;;1;Counter IO2
+io3;;int;;1;Counter IO3
+io4;;int;;1;Counter IO4
+io5;;int;;1;Counter IO5
+io6;;int;;1;Counter IO6
+io7;;int;;1;Counter IO7
+io8;;int;;1;Counter IO8

@@ -59,6 +59,8 @@ class ElectricityPriceTransformer(
 object ElectricityPriceTransformer extends TransformerHelp[ElectricityPriceTransformer] {
     val transformerName: String = "ProCem ElectricityPrice"
 
+    override def requiresDate: Boolean = true
+
     override def printTransformerHelp(): Unit = {
         GeneralUtils.printTransformerHelp(transformerName)
     }

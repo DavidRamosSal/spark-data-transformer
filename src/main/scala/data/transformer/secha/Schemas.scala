@@ -1,5 +1,6 @@
 package data.transformer.secha
 
+import data.info.Constants
 import org.apache.spark.sql.types.{
     IntegerType,
     DoubleType,
@@ -11,7 +12,7 @@ import org.apache.spark.sql.types.{
 }
 
 object Schemas {
-    val defaultSchemaName: String = "secha"
+    val defaultSchemaName: String = Constants.bronzeSchemaName
 
     val deviceSchema: StructType = new StructType(
         Array(

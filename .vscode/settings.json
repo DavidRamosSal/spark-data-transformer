@@ -1,9 +1,7 @@
 {
     "files.watcherExclude": {
-        "**/.bloop": true,
-        "**/.metals": true,
         "**/.scala-build": true,
-        "**/target": true
+        "**/target/**": true
     },
     "files.exclude": {
         "**/.bloop": true,

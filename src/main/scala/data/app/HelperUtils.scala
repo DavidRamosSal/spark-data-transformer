@@ -4,6 +4,8 @@ import data.info.Constants
 import data.info.ArgumentInfo
 import data.info.EnvironmentInfo
 
+import scala.annotation.tailrec
+
 object HelperUtils {
     trait ExitHandler {
         def exit(code: Int): Nothing
@@ -25,7 +27,7 @@ object HelperUtils {
     }
 
     def checkArgs(args: Array[String]): Unit = {
-        if (args.length < 3 || args(0) == "--help") {
+        if (args.length < 2 || args(0) == "--help") {
             printHelp()
             val exitCode: Int =
                 if (args.length == 1 && args(0) == "--help") 0
@@ -57,11 +59,63 @@ object HelperUtils {
     def getArgumentInfo(args: Array[String]): ArgumentInfo = {
         checkArgs(args)
 
+        val remainingArgs: Seq[String] = args.drop(2).toIndexedSeq
+        val valueOptionNames: Set[String] = Set(
+            "--date",
+            "--table-description",
+            "--metadata-path",
+            "--considered-ids",
+            "--input-file-name"
+        )
+
+        def exitWithArgumentError(message: String): Nothing = {
+            println(s"${logPrefix}Error: ${message}")
+            printHelp()
+            exitHandler.exit(1)
+        }
+
+        @tailrec
+        def parseOptions(
+            unprocessed: Seq[String],
+            parsedOptions: Map[String, String],
+            helpRequested: Boolean
+        ): (Map[String, String], Boolean) = {
+            unprocessed match {
+                case "--help" +: tail if !helpRequested =>
+                    parseOptions(tail, parsedOptions, helpRequested = true)
+                case "--help" +: _ =>
+                    exitWithArgumentError("Duplicate option: --help.")
+                case option +: value +: tail
+                    if valueOptionNames.contains(option) && !value.startsWith("--") =>
+                    if (parsedOptions.contains(option)) {
+                        exitWithArgumentError(s"Duplicate option: ${option}.")
+                    }
+                    parseOptions(tail, parsedOptions.updated(option, value), helpRequested)
+                case option +: _ if valueOptionNames.contains(option) =>
+                    exitWithArgumentError(s"Missing value for ${option}.")
+                case option +: _ if option.startsWith("-") =>
+                    exitWithArgumentError(s"Unknown option: ${option}.")
+                case value +: _ =>
+                    exitWithArgumentError(
+                        s"Unexpected positional argument: ${value}. All arguments after <input-path> must be named options."
+                    )
+                case _ =>
+                    (parsedOptions, helpRequested)
+            }
+        }
+
+        val (parsedOptions, helpRequested) =
+            parseOptions(remainingArgs, Map.empty, helpRequested = false)
+
         ArgumentInfo(
             dataType = args(0),
-            dateString = args(1),
-            inputPathBase = args(2),
-            otherArgs = args.drop(3).toIndexedSeq
+            dateString = parsedOptions.get("--date"),
+            inputPathBase = args(1),
+            tableDescriptionPath = parsedOptions.get("--table-description"),
+            metadataPath = parsedOptions.get("--metadata-path"),
+            consideredIds = parsedOptions.get("--considered-ids"),
+            inputFileName = parsedOptions.get("--input-file-name"),
+            helpRequested = helpRequested
         )
     }
 
@@ -111,7 +165,7 @@ object HelperUtils {
 
     def printHelp(): Unit = {
         println(
-            s"${logPrefix}Usage: DataTransformer <data-type> <date-string> <input-path> (optional arguments)"
+            s"${logPrefix}Usage: DataTransformer <data-type> <input-path> [options]"
         )
         println(
             s"${logPrefix}  <data-type> : Type of data to process, supported types:\n" +
@@ -120,11 +174,24 @@ object HelperUtils {
                     .mkString("\n")
         )
         println(
-            s"${logPrefix}  <date-string> : Date string in format YYYY-MM-DD"
+            s"${logPrefix}  --date <YYYY-MM-DD> : Required only by connectors whose input files are partitioned by date"
         )
-        println(s"${logPrefix}  <input-path>  : Path to input CSV files")
+        println(s"${logPrefix}  <input-path>  : Spark-server-accessible path to input CSV files")
         println(
-            s"${logPrefix}  (additional arguments) : Additional arguments for specific data types (e.g. metadata path)"
+            s"${logPrefix}  --table-description <path> : Optional Spark-server-accessible plain-text table description; read only when a table is created"
+        )
+        println(
+            s"${logPrefix}  --metadata-path <path> : Required metadata CSV path for ProCem connectors"
+        )
+        println(
+            s"${logPrefix}  --considered-ids <ids> : Optional comma-separated IDs and ranges for ProCem connectors"
+        )
+        println(
+            s"${logPrefix}  --input-file-name <name> : Required input filename for the Kempower connector"
+        )
+        println(s"${logPrefix}  --help : Show help for the selected data type")
+        println(
+            s"${logPrefix}  [options] : All arguments after <input-path> must be named options; run with <data-type> <input-path> --help for connector-specific options"
         )
         println()
         println(

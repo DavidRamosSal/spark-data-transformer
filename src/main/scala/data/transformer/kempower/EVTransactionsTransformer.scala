@@ -78,10 +78,12 @@ object EVTransactionsTransformer extends TransformerHelp[EVTransactionsTransform
 
     override def printTransformerHelp(): Unit = {
         println(
-            s"${logPrefix}Kempower EVTransactionsTransformer expects the following additional argument: " +
-                "<input-file-name>"
+            s"${logPrefix}Kempower EVTransactionsTransformer requires --input-file-name <name>."
         )
-        println(s"${logPrefix}- input-file-name: Name of the comma-delimited CSV file with a header.")
+        println(s"${logPrefix}- --date is not used by this connector.")
+        println(
+            s"${logPrefix}- --input-file-name <name>: Name of the comma-delimited CSV file with a header."
+        )
     }
 
     override def apply(
@@ -89,11 +91,21 @@ object EVTransactionsTransformer extends TransformerHelp[EVTransactionsTransform
         argumentInfo: ArgumentInfo,
         catalogName: String
     ): EVTransactionsTransformer = {
-        val expectedOtherArgsCount: Int = 1
-
-        if (argumentInfo.otherArgs.length != expectedOtherArgsCount) {
+        if (argumentInfo.inputFileName.isEmpty) {
             println(
-                s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
+                s"${logPrefix}Error: Data type ${argumentInfo.dataType} requires --input-file-name <name>."
+            )
+            HelperUtils.printHelp()
+            printTransformerHelp()
+            System.exit(1)
+        }
+        val unsupportedOptions: Seq[String] = Seq(
+            argumentInfo.metadataPath.map(_ => "--metadata-path"),
+            argumentInfo.consideredIds.map(_ => "--considered-ids")
+        ).flatten
+        if (unsupportedOptions.nonEmpty) {
+            println(
+                s"${logPrefix}Error: Options ${unsupportedOptions.mkString(", ")} are not supported by data type ${argumentInfo.dataType}."
             )
             HelperUtils.printHelp()
             printTransformerHelp()
@@ -104,7 +116,7 @@ object EVTransactionsTransformer extends TransformerHelp[EVTransactionsTransform
             spark,
             EVTransactionsInfo(
                 argumentInfo.inputPathBase,
-                argumentInfo.otherArgs(0),
+                argumentInfo.inputFileName.getOrElse(""),
                 SchemaInfo(catalogName, Schemas.defaultSchemaName)
             )
         )

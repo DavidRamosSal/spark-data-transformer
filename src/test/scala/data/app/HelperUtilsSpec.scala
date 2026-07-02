@@ -29,36 +29,105 @@ class HelperUtilsSpec extends AnyFunSuite with Matchers with BeforeAndAfterEach 
 
     test("getArgumentInfo should parse mandatory and optional args") {
         val args: Array[String] = Array(
-            "secha-power-quality",
-            "2026-05-20",
+            "procem-power-quality",
             "/tmp/input",
+            "--considered-ids",
+            "1,2,3",
+            "--date",
+            "2026-05-20",
+            "--metadata-path",
             "metadata/path.csv",
-            "1,2,3"
+            "--table-description",
+            "/tmp/table-description.txt"
         )
 
         val parsed: ArgumentInfo = HelperUtils.getArgumentInfo(args)
 
-        parsed.dataType shouldBe "secha-power-quality"
-        parsed.dateString shouldBe "2026-05-20"
-        parsed.inputPathBase shouldBe "/tmp/input"
-        parsed.otherArgs shouldBe Seq("metadata/path.csv", "1,2,3")
+        parsed shouldBe ArgumentInfo(
+            dataType = "procem-power-quality",
+            dateString = Some("2026-05-20"),
+            inputPathBase = "/tmp/input",
+            tableDescriptionPath = Some("/tmp/table-description.txt"),
+            metadataPath = Some("metadata/path.csv"),
+            consideredIds = Some("1,2,3"),
+            inputFileName = None,
+            helpRequested = false
+        )
     }
 
-    test("getArgumentInfo should keep optional args empty when only required args are provided") {
+    test("getArgumentInfo should keep date and optional args empty when they are not provided") {
         val args: Array[String] = Array(
-            "procem-weather",
-            "2026-01-31",
+            "kempower-ev-transactions",
             "/mnt/data"
         )
 
         val parsed: ArgumentInfo = HelperUtils.getArgumentInfo(args)
 
         parsed shouldBe ArgumentInfo(
-            dataType = "procem-weather",
-            dateString = "2026-01-31",
+            dataType = "kempower-ev-transactions",
+            dateString = None,
             inputPathBase = "/mnt/data",
-            otherArgs = Seq.empty
+            tableDescriptionPath = None,
+            metadataPath = None,
+            consideredIds = None,
+            inputFileName = None,
+            helpRequested = false
         )
+    }
+
+    test("getArgumentInfo should parse connector help as a flag") {
+        val parsed: ArgumentInfo = HelperUtils.getArgumentInfo(
+            Array("procem-weather", "/mnt/data", "--help")
+        )
+
+        parsed.helpRequested shouldBe true
+    }
+
+    test("getArgumentInfo should reject positional arguments after input path") {
+        val thrown: ExitCalledException = intercept[ExitCalledException] {
+            HelperUtils.getArgumentInfo(
+                Array("procem-weather", "/mnt/data", "metadata/path.csv")
+            )
+        }
+
+        thrown.code shouldBe 1
+    }
+
+    test("getArgumentInfo should reject unknown options") {
+        val thrown: ExitCalledException = intercept[ExitCalledException] {
+            HelperUtils.getArgumentInfo(
+                Array("procem-weather", "/mnt/data", "--metadata", "metadata/path.csv")
+            )
+        }
+
+        thrown.code shouldBe 1
+    }
+
+    test("getArgumentInfo should reject options without values") {
+        val thrown: ExitCalledException = intercept[ExitCalledException] {
+            HelperUtils.getArgumentInfo(
+                Array("procem-weather", "/mnt/data", "--metadata-path", "--date", "2026-05-20")
+            )
+        }
+
+        thrown.code shouldBe 1
+    }
+
+    test("getArgumentInfo should reject duplicate options") {
+        val thrown: ExitCalledException = intercept[ExitCalledException] {
+            HelperUtils.getArgumentInfo(
+                Array(
+                    "procem-weather",
+                    "/mnt/data",
+                    "--date",
+                    "2026-05-20",
+                    "--date",
+                    "2026-05-21"
+                )
+            )
+        }
+
+        thrown.code shouldBe 1
     }
 
     test("getArgumentInfo should exit with code 0 for --help") {
@@ -71,7 +140,7 @@ class HelperUtilsSpec extends AnyFunSuite with Matchers with BeforeAndAfterEach 
 
     test("getArgumentInfo should exit with code 1 for invalid number of args") {
         val thrown: ExitCalledException = intercept[ExitCalledException] {
-            HelperUtils.getArgumentInfo(Array("secha-power-quality", "2026-05-20"))
+            HelperUtils.getArgumentInfo(Array("secha-power-quality"))
         }
 
         thrown.code shouldBe 1

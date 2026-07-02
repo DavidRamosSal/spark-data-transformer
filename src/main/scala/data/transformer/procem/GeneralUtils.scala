@@ -87,13 +87,13 @@ object GeneralUtils {
 
     def printTransformerHelp(transformerName: String): Unit = {
         println(
-            s"${logPrefix}ProCem ${transformerName} expects the following additional arguments: <metadata-path> (considered-ids)"
+            s"${logPrefix}ProCem ${transformerName} requires --date <YYYY-MM-DD> and --metadata-path <path>."
         )
         println(
-            s"${logPrefix}- metadataPath: Path to the metadata file, e.g. \"s3://bucket/path/to/metadata/metadata.csv\""
+            s"${logPrefix}- --metadata-path <path>: Path to the semicolon-delimited metadata CSV file, e.g. \"s3://bucket/path/to/metadata/metadata.csv\""
         )
         print(
-            s"${logPrefix}- considered-ids: A comma-separated list of IDs or ID ranges to consider, "
+            s"${logPrefix}- --considered-ids <ids>: Optional comma-separated list of IDs or ID ranges to consider, "
         )
         println(
             "e.g. \"1,5,10-100\". If not provided, all IDs in the data will be considered."
@@ -107,37 +107,38 @@ object GeneralUtils {
         transformerName: String,
         builder: (SparkSession, ProcemInfo) => T
     ): T = {
-        val expectedOtherArgsCountMin: Int = 1
-        val expectedOtherArgsCountMax: Int = 2
-
-        if (
-            argumentInfo.otherArgs.length < expectedOtherArgsCountMin || argumentInfo.otherArgs.length > expectedOtherArgsCountMax
-        ) {
+        if (argumentInfo.metadataPath.isEmpty) {
             println(
-                s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
+                s"${logPrefix}Error: Data type ${argumentInfo.dataType} requires --metadata-path <path>."
             )
             HelperUtils.printHelp()
             printTransformerHelp(transformerName)
             System.exit(1)
         }
-        val metadataPathBase: String          = argumentInfo.otherArgs(0)
+        if (argumentInfo.inputFileName.nonEmpty) {
+            println(
+                s"${logPrefix}Error: Option --input-file-name is not supported by data type ${argumentInfo.dataType}."
+            )
+            HelperUtils.printHelp()
+            printTransformerHelp(transformerName)
+            System.exit(1)
+        }
+        val metadataPathBase: String          = argumentInfo.metadataPath.getOrElse("")
         val consideredIds: Option[Seq[Range]] =
-            if (argumentInfo.otherArgs.length == 2) {
+            argumentInfo.consideredIds.map(value => {
                 try {
-                    Some(GeneralUtils.stringToRangeSequence(argumentInfo.otherArgs(1)))
+                    GeneralUtils.stringToRangeSequence(value)
                 } catch {
-                    case e: NumberFormatException =>
+                    case _: NumberFormatException =>
                         println(
                             s"${logPrefix}Error: Invalid format for considered IDs. Expected a comma-separated list of integers or integer ranges (e.g. \"1,5,10-100\")."
                         )
                         HelperUtils.printHelp()
                         printTransformerHelp(transformerName)
                         System.exit(1)
-                        None // This will never be reached, but is needed to satisfy the return type
+                        Seq.empty // This will never be reached, but is needed to satisfy the return type
                 }
-            } else {
-                None
-            }
+            })
 
         builder(
             spark,
@@ -156,6 +157,17 @@ object GeneralUtils {
         metadataDF
             .filter(col(sourceColumn) === sourceName)
             .select(col(measurementNameColumn))
+            .as[String]
+            .collect()
+            .toSeq
+    }
+
+    def getMeasurementNames(metadataDF: DataFrame): Seq[String] = {
+        import metadataDF.sparkSession.implicits.newStringEncoder
+
+        metadataDF
+            .select(col(measurementNameColumn))
+            .distinct()
             .as[String]
             .collect()
             .toSeq

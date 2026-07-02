@@ -49,10 +49,13 @@ object HttpHelpers {
         BinaryType       -> "BINARY"
     )
 
-    private def getColumnInformationString(df: DataFrame): String = {
+    private[data] def getColumnInformationString(
+        df: DataFrame,
+        columnComments: Map[String, String]
+    ): String = {
         df.schema.fields.zipWithIndex
             .map({ case (field, index) =>
-                Seq(
+                val requiredInformation: Seq[String] = Seq(
                     s"\"name\":\"${escapeJson(field.name)}\"",
                     s"\"type_name\":\"${escapeJson(sparkToUcTypeMap.getOrElse(field.dataType, "UNKNOWN"))}\"",
                     s"\"type_text\":\"${escapeJson(field.dataType.catalogString)}\"",
@@ -60,7 +63,13 @@ object HttpHelpers {
                     s"\"nullable\":${field.nullable}",
                     s"\"position\":${index}",
                     "\"partition_index\":null"
-                ).mkString(
+                )
+                val optionalInformation: Seq[String] = columnComments
+                    .get(field.name)
+                    .map(comment => s"\"comment\":\"${escapeJson(comment)}\"")
+                    .toSeq
+
+                (requiredInformation ++ optionalInformation).mkString(
                     Constants.curlyBracketOpen,
                     Constants.comma,
                     Constants.curlyBracketClose
@@ -130,9 +139,9 @@ object HttpHelpers {
             s"\"schema_name\":\"${escapeJson(table.schema)}\"",
             s"\"table_type\":\"MANAGED\"",
             s"\"data_source_format\":\"DELTA\"",
-            s"\"columns\":${getColumnInformationString(df)}",
+            s"\"columns\":${getColumnInformationString(df, table.columnComments)}",
             s"\"storage_location\": \"${stagingLocation}\"",
-            s"\"comment\":\"${table.comment.getOrElse("")}\""
+            s"\"comment\":\"${escapeJson(table.comment.getOrElse(""))}\""
         )
             .mkString(
                 Constants.curlyBracketOpen,

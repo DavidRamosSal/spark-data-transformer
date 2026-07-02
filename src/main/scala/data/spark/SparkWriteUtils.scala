@@ -15,6 +15,15 @@ object SparkWriteUtils {
     val newAlias: String        = "new"
     val updateTableName: String = "updated_data"
 
+    private[spark] def readTableDescription(spark: SparkSession, descriptionPath: String): String = {
+        spark.read
+            .option("wholetext", true)
+            .text(descriptionPath)
+            .first()
+            .getString(0)
+            .trim
+    }
+
     def createSchemaIfNotExists(
         spark: SparkSession,
         unityInfo: UnityCatalogInfo,
@@ -60,10 +69,17 @@ object SparkWriteUtils {
 
             if (!spark.catalog.tableExists(table.getFullName())) {
                 createSchemaIfNotExists(spark, unityInfo, table.getSchemaInfo())
+                val tableForCreation: TableInfo = table.tableDescriptionPath match {
+                    case Some(descriptionPath: String) =>
+                        table.copy(
+                            comment = Some(readTableDescription(spark, descriptionPath))
+                        )
+                    case None => table
+                }
                 println(
                     s"${logPrefix}Creating table ${table.getFullName()} in Unity Catalog"
                 )
-                if (HttpUtils.createTable(unityInfo, table, exampleDF)) {
+                if (HttpUtils.createTable(unityInfo, tableForCreation, exampleDF)) {
                     println(
                         s"${logPrefix}Table ${table.getFullName()} created successfully."
                     )

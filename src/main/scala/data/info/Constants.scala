@@ -34,4 +34,5 @@ object Constants {
 
     val defaultTokenType: String     = "Bearer"
     val defaultFullRowCount: Boolean = false
+    val bronzeSchemaName: String     = "bronze"
 }

@@ -2,7 +2,11 @@ package data.info
 
 final case class ArgumentInfo(
     dataType: String,
-    dateString: String,
+    dateString: Option[String],
     inputPathBase: String,
-    otherArgs: Seq[String]
+    tableDescriptionPath: Option[String],
+    metadataPath: Option[String],
+    consideredIds: Option[String],
+    inputFileName: Option[String],
+    helpRequested: Boolean
 )

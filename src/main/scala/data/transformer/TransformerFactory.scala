@@ -28,7 +28,7 @@ object TransformerFactory {
         }
 
         def possiblyPrintHelpAndExit(transformerObject: TransformerHelp[_ <: Transformer]): Unit = {
-            if (argumentInfo.otherArgs.length == 1 && argumentInfo.otherArgs.headOption.contains("--help")) {
+            if (argumentInfo.helpRequested) {
                 printHelpAndExit(transformerObject)
             }
         }
@@ -37,6 +37,14 @@ object TransformerFactory {
             .get(argumentInfo.dataType)
             .map({ entry =>
                 possiblyPrintHelpAndExit(entry)
+                if (entry.requiresDate && argumentInfo.dateString.isEmpty) {
+                    println(
+                        s"${logPrefix}Error: Data type ${argumentInfo.dataType} requires --date <YYYY-MM-DD>."
+                    )
+                    HelperUtils.printHelp()
+                    entry.printTransformerHelp()
+                    System.exit(1)
+                }
                 entry.apply(spark, argumentInfo, catalogName)
             })
             .getOrElse {

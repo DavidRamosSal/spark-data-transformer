@@ -20,26 +20,27 @@ object SparkMainLogic {
             argumentInfo,
             unityCatalogInfo.catalog
         )
+        val dateString: String = argumentInfo.dateString.getOrElse("")
 
         val sources: Seq[String] =
-            transformer.getSources(argumentInfo.dateString)
+            transformer.getSources(dateString)
         if (verbose) {
             println(s"${logPrefix}Found ${sources.length} sources.")
         }
 
         val dataDF: DataFrame = transformer
-            .getData(argumentInfo.dateString)
+            .getData(dateString)
             .persist(StorageLevel.MEMORY_AND_DISK)
         if (verbose) {
             println(
-                s"${logPrefix}Data for date ${argumentInfo.dateString} has ${dataDF.count()} rows."
+                s"${logPrefix}Input data has ${dataDF.count()} rows."
             )
         }
 
         // Store data for each source
         var storeSuccess: Boolean = true
         println(
-            s"${logPrefix}Storing data from ${sources.length} sources for date ${argumentInfo.dateString}"
+            s"${logPrefix}Storing data in ${sources.length} table(s)"
         )
 
         if (
@@ -68,7 +69,9 @@ object SparkMainLogic {
                     val success: Boolean = SparkWriteUtils.storeData(
                         unityCatalogInfo,
                         dataDF,
-                        transformer.getTableInfo(sourceName),
+                        transformer
+                            .getTableInfo(sourceName)
+                            .copy(tableDescriptionPath = argumentInfo.tableDescriptionPath),
                         verbose
                     )
                     if (success) {

@@ -72,6 +72,8 @@ class SolarInverterTransformer(
 object SolarInverterTransformer extends TransformerHelp[SolarInverterTransformer] {
     val transformerName: String = "ProCem SolarInverterTransformer"
 
+    override def requiresDate: Boolean = true
+
     override def printTransformerHelp(): Unit = {
         GeneralUtils.printTransformerHelp(transformerName)
     }

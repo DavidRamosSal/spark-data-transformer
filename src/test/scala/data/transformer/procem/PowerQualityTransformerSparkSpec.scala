@@ -142,7 +142,7 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
         }
     }
 
-    test("getSources should parse source names from metadata transformation") {
+    test("getSources should return the single consolidated ProCem table") {
         val tempDir: Path = Files.createTempDirectory("procem-transformer-test-")
         try {
             val inputDir: Path     = Files.createDirectories(tempDir.resolve("input"))
@@ -174,13 +174,13 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
                 )
             )
 
-            transformer.getSources("2026-05-20") should contain theSameElementsAs Seq("devA", "devB")
+            transformer.getSources("2026-05-20") shouldBe Seq("power_quality_measurements_procem")
         } finally {
             deleteRecursively(tempDir)
         }
     }
 
-    test("getTableInfo should derive value columns from transformed metadata") {
+    test("getTableInfo should describe the consolidated table and metadata comments") {
         val tempDir: Path = Files.createTempDirectory("procem-transformer-filter-test-")
         try {
             val inputDir: Path     = Files.createDirectories(tempDir.resolve("input"))
@@ -188,10 +188,10 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
 
             writeFile(
                 metadataPath,
-                "rtl_id;serial_number;laatuvahti_name;datatype;name;path;unit;iot_ticket;active\n" +
-                    "1;sn1;Voltage;float;meter_devA;/;V;;x\n" +
-                    "2;sn1;Current;int;meter_devA;/;A;;x\n" +
-                    "3;sn2;Power;double;meter_devB;/;W;;x\n"
+                "rtl_id;serial_number;laatuvahti_name;datatype;name;path;unit;iot_ticket;active;description\n" +
+                    "1;sn1;Voltage;float;meter_devA;/;V;;x;Phase voltage\n" +
+                    "2;sn1;Current;int;meter_devA;/;A;;x;Phase current\n" +
+                    "3;sn2;Power;double;meter_devB;/;W;;x;Active power\n"
             )
 
             writeFile(
@@ -213,11 +213,17 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
 
             val tableInfo = transformer.getTableInfo("devA")
 
-            tableInfo.table shouldBe "devA"
+            tableInfo.table shouldBe "power_quality_measurements_procem"
             tableInfo.identifierColumns shouldBe Seq("device_name", "timestamp")
             tableInfo.completeColumn shouldBe Some("complete")
-            tableInfo.filterByMainIdentifier shouldBe true
-            tableInfo.valueColumns.getOrElse(Seq.empty) should contain theSameElementsAs Seq("voltagev", "currenta")
+            tableInfo.filterByMainIdentifier shouldBe false
+            tableInfo.valueColumns.getOrElse(Seq.empty) should contain theSameElementsAs Seq(
+                "voltagev",
+                "currenta",
+                "powerw"
+            )
+            tableInfo.columnComments("voltagev") shouldBe "Unit: V, Description: Phase voltage"
+            tableInfo.columnComments("powerw") shouldBe "Unit: W, Description: Active power"
         } finally {
             deleteRecursively(tempDir)
         }

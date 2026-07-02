@@ -1,9 +1,10 @@
 package data.transformer.procem
 
+import data.info.Constants
 import org.apache.spark.sql.types.{LongType, StringType, StructField, StructType}
 
 object Schemas {
-    val defaultSchemaName: String = "procem"
+    val defaultSchemaName: String = Constants.bronzeSchemaName
 
     val powerQualityMetadataSchema: StructType = new StructType(
         Array(
@@ -15,7 +16,8 @@ object Schemas {
             StructField("path", StringType, true),
             StructField("unit", StringType, true),
             StructField("iot_ticket", StringType, true),
-            StructField("active", StringType, true)
+            StructField("active", StringType, true),
+            StructField("description", StringType, true)
         )
     )
 

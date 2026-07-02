@@ -9,7 +9,9 @@ final case class TableInfo(
     identifierColumns: Seq[String],
     valueColumns: Option[Seq[String]],
     completeColumn: Option[String],
-    filterByMainIdentifier: Boolean = true
+    filterByMainIdentifier: Boolean = true,
+    tableDescriptionPath: Option[String] = None,
+    columnComments: Map[String, String] = Map.empty
 ) {
     def getFullName(): String = {
         s"${catalog}.${schema}.${table}"

@@ -4,9 +4,13 @@ Scala application for transforming input CSV data with Spark Connect and writing
 
 ## Features
 
-- Supports data transformer type `procem-power-quality`
-- Supports data transformer type `secha-power-quality`
-- Supports data transformer type `kempower-ev-transactions`
+- Connector-specific CLI validation with an optional shared date argument
+- Optional creation-time table descriptions from plain-text files
+- Creation-time Unity Catalog column comments for ProCem and Electrix power-quality data
+- Consolidated power-quality outputs in `bronze.power_quality_measurements_procem` and
+  `bronze.power_quality_measurements_electrix`
+- Connectors for ProCem power quality, electricity prices, solar inverters, weather,
+  Secha/Electrix power quality, and Kempower EV transactions
 - Uses Spark Connect client (`org.apache.spark:spark-connect-client-jvm`)
 - Builds an executable fat JAR via `sbt-assembly`
 - Includes Scapegoat static analysis during compile
@@ -67,30 +71,77 @@ Template for `.env` file: `.env.template`
 
 ## Run
 
-General usage:
+Usage:
 
 ```bash
-bash run_app.sh <data-type> <date-string> <input-path> [optional arguments]
+bash run_app.sh <data-type> <input-path> [options]
 ```
 
-Arguments:
+Every command starts with a supported `<data-type>` and the base `<input-path>` for its
+CSV files. Every subsequent argument is a named option. Connector requirements are:
 
-- `<data-type>`: one of `procem-power-quality`, `secha-power-quality`, `kempower-ev-transactions`
-- `<date-string>`: date in `YYYY-MM-DD`; not used by `kempower-ev-transactions`
-- `<input-path>`: base path to input CSV files
-- `[optional arguments]`: transformer-specific extras; `<input-file-name>` is required for `kempower-ev-transactions`
+- `procem-power-quality`, `procem-electricity-price`, `procem-solar-inverter`, and
+  `procem-weather` require `--date <YYYY-MM-DD>` and `--metadata-path <path>`. They
+  optionally accept `--considered-ids <ids>`.
+- `secha-power-quality` requires `--date <YYYY-MM-DD>`.
+- `kempower-ev-transactions` requires `--input-file-name <name>` and does not use
+  `--date`.
 
-Example:
+`--metadata-path` identifies a semicolon-delimited ProCem metadata CSV.
+`--considered-ids` accepts a comma-separated list of IDs and inclusive ranges, for
+example `1,5,10-100`. `--input-file-name` is the Kempower CSV filename relative to
+`<input-path>`.
+
+All data types accept `--table-description <path>`. The file supplies the Unity Catalog
+table description only when the table is first created; it does not update an existing
+table. Options can appear anywhere after `<input-path>`.
+
+Spark resolves `<input-path>`, `--metadata-path <path>`, and
+`--table-description <path>` on the Spark Connect server. Each path must therefore
+identify storage available to Spark, such as an object-storage URI or a directory
+mounted into the server. Relative paths are relative to the server process, not the
+machine running `run_app.sh`.
+
+Examples:
 
 ```bash
-bash run_app.sh procem-power-quality 2026-05-01 ./data/input ./data/metadata.json
+bash run_app.sh procem-power-quality ./data/input \
+  --date 2026-05-01 \
+  --metadata-path ./data/Kampusareena_Laatuvahti_measurement_IDs_extended.csv \
+  --table-description ./descriptions/procem-power-quality.txt \
+  --considered-ids 1,5,10-100
+
+bash run_app.sh secha-power-quality ./data/electrix --date 2026-05-01
+
+bash run_app.sh kempower-ev-transactions ./data/kempower \
+  --input-file-name transactions.csv
 ```
 
 Runtime behaviour:
 
-- If JAR is missing, `run_app.sh` triggers build automatically
+- If the JAR is missing, `run_app.sh` triggers a build automatically
 - Writes current run logs to `data-transformer-output.log`
 - Appends all run logs to `data-transformer-history.log`
+
+## Power-quality table layout and metadata
+
+All ProCem devices are stored in one table and differentiated by `device_name`. All
+Electrix devices are stored in one table and differentiated by `device_id`. This keeps
+the connector-specific transformations intact while changing only their output routing.
+
+When a power-quality table is first created, measurement columns receive Unity Catalog
+comments in these forms:
+
+- ProCem: `Unit: {unit}, Description: {description}`
+- Electrix: `Unit: {unit}, Explanation: {explanation}`
+
+The ProCem power-quality metadata schema accepts the added `description` column shown in
+the `*_extended.csv` examples under
+`src/main/scala/data/transformer/procem`. Older metadata without that final column still
+loads, with an empty description. Electrix comments come from the bundled
+`Electrix_measurements_extended.csv` metadata because its transformation schema is
+otherwise hard-coded. Like table descriptions, column comments are applied only during
+table creation; existing tables are not altered.
 
 ## Development
 
@@ -119,6 +170,28 @@ sbt compile
 ```
 
 Scapegoat reports are generated under `target/scapegoat`.
+
+### Adding a connector
+
+Use an existing connector as the archetype and keep source-specific behavior inside its
+package:
+
+1. Add an input/info case class under `data.info.<source>` if the connector needs
+   source-specific configuration.
+2. Add `Schemas.scala` and a transformer under `data.transformer.<source>`. Implement
+   `getData`, `getSources`, `getSchemaInfo`, and `getTableInfo`. For one output table,
+   return one fixed routing name from `getSources` and set
+   `filterByMainIdentifier = false` in `TableInfo`.
+3. Add a companion object extending `TransformerHelp`. Override `requiresDate` only when
+   filenames are date-partitioned, validate only transformer-specific options, and
+   document them in `printTransformerHelp`.
+4. Put creation-time table defaults and any `columnComments` in `TableInfo`; the shared
+   writer handles optional description files and the Unity Catalog payload.
+5. Add the public data-type constant to `Constants.supportedTypes` and register the
+   companion in `TransformerFactory.transformerRegistry`.
+6. Add Spark contract tests covering input parsing, output columns/types, routing/table
+   information, identifiers, and metadata comments. Document the new data type in the Run
+   section above.
 
 ## VS Code Workspace
 

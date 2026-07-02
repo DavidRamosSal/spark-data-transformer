@@ -12,8 +12,6 @@ class PowerQualityTransformer(
     spark: SparkSession,
     electrixInfo: ElectrixInfo
 ) extends Transformer {
-    import spark.implicits.newStringEncoder
-
     override def getData(dateString: String): DataFrame = {
         val eventDataExists: Boolean = checkEventData(dateString)
         val mainDataDF: DataFrame    = getMainData(dateString)
@@ -31,15 +29,9 @@ class PowerQualityTransformer(
     }
 
     override def getSources(dateString: String): Seq[String] = {
-        spark.read
-            .schema(Schemas.deviceSchema)
-            .option("header", true)
-            .option("delimiter", ",")
-            .csv(getInputPathDevice(dateString))
-            .select(transformSourceColumn("id"))
-            .as[String]
-            .collect()
-            .toSeq
+        // dateString is not needed because all devices are written to one fixed table
+
+        Seq(tableName)
     }
 
     override def getSchemaInfo(): SchemaInfo = {
@@ -47,19 +39,19 @@ class PowerQualityTransformer(
     }
 
     override def getTableInfo(sourceName: String): TableInfo = {
+        // sourceName is not needed because this transformer has one fixed table
+
         TableInfo(
             catalog = electrixInfo.schemaInfo.catalog,
             schema = electrixInfo.schemaInfo.schema,
-            table = sourceName,
+            table = tableName,
             comment = Some(tableCreationComment),
             identifierColumns = identifierColumns,
             valueColumns = None, // all measurements are value columns, so we don't specify them individually
-            completeColumn = None
+            completeColumn = None,
+            filterByMainIdentifier = false,
+            columnComments = ElectrixColumnMetadata.comments
         )
-    }
-
-    private def getInputPathDevice(dateString: String): String = {
-        s"${electrixInfo.inputPathBase}/${dateString}_devices.csv"
     }
 
     private def getInputPathData(dateString: String): String = {
@@ -600,14 +592,18 @@ class PowerQualityTransformer(
 
     private val tableCreationComment: String =
         "Power quality measurements from Electrix API."
+
+    private val tableName: String = "power_quality_measurements_electrix"
 }
 
 object PowerQualityTransformer extends TransformerHelp[PowerQualityTransformer] {
     val logPrefix: String = Constants.logPrefix
 
+    override def requiresDate: Boolean = true
+
     def printTransformerHelp(): Unit = {
         println(
-            s"${logPrefix}SECHA PowerQualityTransformer does not expect any additional arguments."
+            s"${logPrefix}SECHA PowerQualityTransformer requires --date <YYYY-MM-DD> and does not expect connector-specific arguments."
         )
     }
 
@@ -616,11 +612,14 @@ object PowerQualityTransformer extends TransformerHelp[PowerQualityTransformer] 
         argumentInfo: ArgumentInfo,
         catalogName: String
     ): PowerQualityTransformer = {
-        val expectedOtherArgsCount: Int = 0
-
-        if (argumentInfo.otherArgs.length != expectedOtherArgsCount) {
+        val unsupportedOptions: Seq[String] = Seq(
+            argumentInfo.metadataPath.map(_ => "--metadata-path"),
+            argumentInfo.consideredIds.map(_ => "--considered-ids"),
+            argumentInfo.inputFileName.map(_ => "--input-file-name")
+        ).flatten
+        if (unsupportedOptions.nonEmpty) {
             println(
-                s"${logPrefix}Error: Invalid number of arguments for data type ${argumentInfo.dataType}"
+                s"${logPrefix}Error: Options ${unsupportedOptions.mkString(", ")} are not supported by data type ${argumentInfo.dataType}."
             )
             HelperUtils.printHelp()
             printTransformerHelp()

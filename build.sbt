@@ -22,6 +22,7 @@ addCommandAlias("testCoverage", ";coverage;test;coverageReport;coverageOff")
 Compile / run / mainClass := Some(MainClass)
 Compile / scalacOptions += "-Xlint"
 Compile / scalacOptions += "-P:scapegoat:dataDir:target/scapegoat"
+Compile / unmanagedResources += baseDirectory.value / "src/main/scala/data/transformer/procem/Electrix_measurements_extended.csv"
 Test / classLoaderLayeringStrategy := ClassLoaderLayeringStrategy.Flat
 Test / parallelExecution           := false
 Test / fork                        := true

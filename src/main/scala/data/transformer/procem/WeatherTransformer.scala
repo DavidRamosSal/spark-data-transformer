@@ -60,6 +60,8 @@ class WeatherTransformer(
 object WeatherTransformer extends TransformerHelp[WeatherTransformer] {
     val transformerName: String = "ProCem WeatherTransformer"
 
+    override def requiresDate: Boolean = true
+
     override def printTransformerHelp(): Unit = {
         GeneralUtils.printTransformerHelp(transformerName)
     }

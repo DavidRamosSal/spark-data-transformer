@@ -202,7 +202,13 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
             Option(eventRow.getAs[Any]("pw")) shouldBe None
             eventRow.getAs[Double]("p1l1") shouldBe 1.1
 
-            transformer.getTableInfo("device_42").filterByMainIdentifier shouldBe true
+            transformer.getSources(dateString) shouldBe Seq("power_quality_measurements_electrix")
+            val tableInfo = transformer.getTableInfo("power_quality_measurements_electrix")
+            tableInfo.table shouldBe "power_quality_measurements_electrix"
+            tableInfo.filterByMainIdentifier shouldBe false
+            tableInfo.columnComments.keySet shouldBe result.columns.toSet
+            tableInfo.columnComments("fhz") shouldBe
+                "Unit: Hz, Explanation: fundamental power line frequency"
         } finally {
             deleteRecursively(tempDir)
         }

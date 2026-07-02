@@ -29,4 +29,32 @@ class GeneralUtilsSpec extends AnyFunSuite with Matchers {
             GeneralUtils.stringToRangeSequence("1,a,3-5")
         }
     }
+
+    test("mergeMeasurementOrders should preserve every source-specific column order") {
+        val measurementsInMetadataOrder: Seq[(String, String)] = Seq(
+            "device_a" -> "voltage",
+            "device_a" -> "current",
+            "device_b" -> "power",
+            "device_b" -> "voltage"
+        )
+
+        GeneralUtils.mergeMeasurementOrders(measurementsInMetadataOrder) shouldBe Seq(
+            "power",
+            "voltage",
+            "current"
+        )
+    }
+
+    test("mergeMeasurementOrders should reject conflicting source-specific column orders") {
+        val conflictingMeasurements: Seq[(String, String)] = Seq(
+            "device_a" -> "voltage",
+            "device_a" -> "current",
+            "device_b" -> "current",
+            "device_b" -> "voltage"
+        )
+
+        assertThrows[IllegalArgumentException] {
+            GeneralUtils.mergeMeasurementOrders(conflictingMeasurements)
+        }
+    }
 }

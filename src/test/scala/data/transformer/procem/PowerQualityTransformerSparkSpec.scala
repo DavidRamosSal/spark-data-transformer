@@ -63,13 +63,28 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
                 )
 
                 val result = transformer.getData("2026-05-20")
-                val expectedColumns: Set[String] = measurements.map(_.outputColumn).toSet ++ Set(
+                val expectedValueColumns: Set[String] = measurements.map(_.outputColumn).toSet
+                val expectedColumns: Set[String] = expectedValueColumns ++ Set(
                     "device_name",
                     "timestamp",
                     "complete"
                 )
 
                 result.columns.toSet shouldBe expectedColumns
+                val consolidatedValueColumns: Seq[String] = transformer
+                    .getTableInfo("power_quality_measurements_procem")
+                    .valueColumns
+                    .getOrElse(fail("Expected explicit value columns for the consolidated table"))
+                consolidatedValueColumns.toSet shouldBe expectedValueColumns
+                measurements
+                    .groupMap(_.source)(_.outputColumn)
+                    .foreach({ case (source, sourceColumns) =>
+                        val distinctSourceColumns: Seq[String] = sourceColumns.distinct
+                        withClue(s"Column order for ${source}: ") {
+                            consolidatedValueColumns.filter(distinctSourceColumns.toSet) shouldBe
+                                distinctSourceColumns
+                        }
+                    })
                 result.schema.fields.map(field => field.name -> field.dataType).toMap shouldBe (
                     measurements.map(_.outputColumn -> DoubleType).toMap ++ Map(
                         "device_name" -> StringType,
@@ -180,7 +195,7 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
         }
     }
 
-    test("getTableInfo should describe the consolidated table and metadata comments") {
+    test("getTableInfo should preserve metadata column order in the consolidated table") {
         val tempDir: Path = Files.createTempDirectory("procem-transformer-filter-test-")
         try {
             val inputDir: Path     = Files.createDirectories(tempDir.resolve("input"))
@@ -189,16 +204,17 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
             writeFile(
                 metadataPath,
                 "rtl_id;serial_number;laatuvahti_name;datatype;name;path;unit;iot_ticket;active;description\n" +
-                    "1;sn1;Voltage;float;meter_devA;/;V;;x;Phase voltage\n" +
-                    "2;sn1;Current;int;meter_devA;/;A;;x;Phase current\n" +
-                    "3;sn2;Power;double;meter_devB;/;W;;x;Active power\n"
+                    "20;sn1;Voltage;float;meter_devA;/;V;;x;Phase voltage\n" +
+                    "10;sn1;Current;int;meter_devA;/;A;;x;Phase current\n" +
+                    "30;sn2;Power;double;meter_devB;/;W;;x;Active power\n" +
+                    "40;sn2;Voltage;float;meter_devB;/;V;;x;Phase voltage \n"
             )
 
             writeFile(
                 inputDir.resolve("2026-05-20_part_001.csv"),
-                "1\t230.5\t1716200000000\n" +
-                    "2\t5\t1716200000000\n" +
-                    "3\t100.1\t1716200000000\n"
+                "20\t230.5\t1716200000000\n" +
+                    "10\t5\t1716200000000\n" +
+                    "30\t100.1\t1716200000000\n"
             )
 
             val transformer = new PowerQualityTransformer(
@@ -217,11 +233,7 @@ class PowerQualityTransformerSparkSpec extends AnyFunSuite with Matchers with Sp
             tableInfo.identifierColumns shouldBe Seq("device_name", "timestamp")
             tableInfo.completeColumn shouldBe Some("complete")
             tableInfo.filterByMainIdentifier shouldBe false
-            tableInfo.valueColumns.getOrElse(Seq.empty) should contain theSameElementsAs Seq(
-                "voltagev",
-                "currenta",
-                "powerw"
-            )
+            tableInfo.valueColumns shouldBe Some(Seq("powerw", "voltagev", "currenta"))
             tableInfo.columnComments("voltagev") shouldBe "Unit: V, Description: Phase voltage"
             tableInfo.columnComments("powerw") shouldBe "Unit: W, Description: Active power"
         } finally {

@@ -94,14 +94,16 @@ class PowerQualityTransformer(
                     .distinct
                     .sorted
                     .mkString(" | ")
-                val descriptions: String = rows
+                val description: String = rows
                     .map(_.getString(2))
+                    .map(_.trim)
                     .filter(_.nonEmpty)
                     .distinct
                     .sorted
-                    .mkString(" | ")
+                    .headOption
+                    .getOrElse("")
 
-                columnName -> s"Unit: ${units}, Description: ${descriptions}"
+                columnName -> s"Unit: ${units}, Description: ${description}"
             })
     }
 

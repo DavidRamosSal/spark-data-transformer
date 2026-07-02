@@ -7,7 +7,8 @@ import data.transformer.Transformer
 import org.apache.spark.sql.{Column, DataFrame, SparkSession}
 import org.apache.spark.sql.functions.{col, collect_list, first, lit, timestamp_millis, when}
 import org.apache.spark.sql.types.{BooleanType, DataType, DoubleType, IntegerType, LongType, ShortType, StringType}
-import scala.collection.immutable.ArraySeq
+import scala.collection.immutable.{ArraySeq, TreeSet}
+import scala.collection.mutable
 
 object GeneralUtils {
     val logPrefix: String = Constants.logPrefix
@@ -163,14 +164,73 @@ object GeneralUtils {
     }
 
     def getMeasurementNames(metadataDF: DataFrame): Seq[String] = {
-        import metadataDF.sparkSession.implicits.newStringEncoder
+        import metadataDF.sparkSession.implicits.newProductEncoder
 
-        metadataDF
-            .select(col(measurementNameColumn))
-            .distinct()
-            .as[String]
+        val measurementsInMetadataOrder: Seq[(String, String)] = metadataDF
+            .select(col(sourceColumn), col(measurementNameColumn))
+            .as[(String, String)]
             .collect()
             .toSeq
+
+        mergeMeasurementOrders(measurementsInMetadataOrder)
+    }
+
+    private[procem] def mergeMeasurementOrders(
+        measurementsInMetadataOrder: Seq[(String, String)]
+    ): Seq[String] = {
+        val namesInFirstSeenOrder: Seq[String] = measurementsInMetadataOrder.map(_._2).distinct
+        val firstSeenIndexByName: Map[String, Int] = namesInFirstSeenOrder.zipWithIndex.toMap
+        val measurementNamesBySource: Iterable[Seq[String]] = measurementsInMetadataOrder
+            .groupMap(_._1)(_._2)
+            .values
+            .map(_.distinct)
+        val orderingEdges: Set[(String, String)] = measurementNamesBySource
+            .flatMap(
+                _.sliding(2).collect({
+                    case Seq(earlierName, laterName) => earlierName -> laterName
+                })
+            )
+            .toSet
+        val laterNamesByName: Map[String, Set[String]] = orderingEdges
+            .groupMap(_._1)(_._2)
+            .view
+            .mapValues(_.toSet)
+            .toMap
+        val precedingNameCount: mutable.Map[String, Int] = mutable.Map.from(
+            namesInFirstSeenOrder.map(name => name -> 0)
+        )
+
+        orderingEdges.foreach({ case (_, laterName) =>
+            precedingNameCount.update(laterName, precedingNameCount(laterName) + 1)
+        })
+
+        var availableNames: TreeSet[(Int, String)] = TreeSet.from(
+            precedingNameCount.collect({ case (name, 0) => firstSeenIndexByName(name) -> name })
+        )
+        val orderedNames: mutable.ArrayBuffer[String] = mutable.ArrayBuffer.empty
+
+        while (availableNames.nonEmpty) {
+            availableNames.headOption.foreach({ case (firstSeenIndex, name) =>
+                availableNames -= ((firstSeenIndex, name))
+                orderedNames += name
+
+                laterNamesByName.getOrElse(name, Set.empty).foreach(laterName => {
+                    val updatedPrecedingNameCount: Int = precedingNameCount(laterName) - 1
+                    precedingNameCount.update(laterName, updatedPrecedingNameCount)
+                    if (updatedPrecedingNameCount == 0) {
+                        availableNames += ((firstSeenIndexByName(laterName), laterName))
+                    }
+                })
+            })
+        }
+
+        if (orderedNames.size != namesInFirstSeenOrder.size) {
+            throw new IllegalArgumentException(
+                "Cannot preserve metadata column order because source-specific measurement orders conflict."
+            )
+        }
+
+        orderedNames.toSeq
     }
 
     def getData(metadataDF: DataFrame, procemInfo: ProcemInfo, dateString: String): DataFrame = {

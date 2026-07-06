@@ -11,11 +11,15 @@ import org.apache.spark.sql.types.{
     FloatType,
     IntegerType,
     LongType,
+    MetadataBuilder,
     ShortType,
     StringType,
+    StructField,
     TimestampNTZType,
     TimestampType
 }
+import org.json4s.JsonDSL._
+import org.json4s.jackson.JsonMethods.{compact, parse, render}
 
 import data.info.{Constants, TableInfo}
 import data.info.UnityCatalogInfo
@@ -49,9 +53,44 @@ object HttpHelpers {
         BinaryType       -> "BINARY"
     )
 
-    private[data] def getColumnInformationString(
+    private[data] def withColumnComments(
         df: DataFrame,
         columnComments: Map[String, String]
+    ): DataFrame = {
+        val fieldsByName: Map[String, StructField] =
+            df.schema.fields.map(field => field.name -> field).toMap
+        val fieldNames: Set[String] = fieldsByName.keySet
+        val unknownColumns: Set[String] = columnComments.keySet -- fieldNames
+
+        if (unknownColumns.nonEmpty) {
+            throw new IllegalArgumentException(
+                s"Column comments reference unknown columns: ${unknownColumns.toSeq.sorted.mkString(", ")}"
+            )
+        }
+
+        columnComments.foldLeft(df)({ case (currentDF, (columnName, comment)) =>
+            val updatedMetadata = new MetadataBuilder()
+                .withMetadata(fieldsByName(columnName).metadata)
+                .putString("comment", comment)
+                .build()
+
+            currentDF.withMetadata(columnName, updatedMetadata)
+        })
+    }
+
+    private[data] def toStructFieldJson(field: StructField): String = {
+        compact(
+            render(
+                ("name"     -> field.name) ~
+                    ("type"     -> parse(field.dataType.json)) ~
+                    ("nullable" -> field.nullable) ~
+                    ("metadata" -> parse(field.metadata.json))
+            )
+        )
+    }
+
+    private[data] def getColumnInformationString(
+        df: DataFrame
     ): String = {
         df.schema.fields.zipWithIndex
             .map({ case (field, index) =>
@@ -59,13 +98,13 @@ object HttpHelpers {
                     s"\"name\":\"${escapeJson(field.name)}\"",
                     s"\"type_name\":\"${escapeJson(sparkToUcTypeMap.getOrElse(field.dataType, "UNKNOWN"))}\"",
                     s"\"type_text\":\"${escapeJson(field.dataType.catalogString)}\"",
-                    s"\"type_json\":\"${escapeJson(field.dataType.json)}\"",
+                    s"\"type_json\":\"${escapeJson(toStructFieldJson(field))}\"",
                     s"\"nullable\":${field.nullable}",
                     s"\"position\":${index}",
                     "\"partition_index\":null"
                 )
-                val optionalInformation: Seq[String] = columnComments
-                    .get(field.name)
+                val optionalInformation: Seq[String] = field
+                    .getComment()
                     .map(comment => s"\"comment\":\"${escapeJson(comment)}\"")
                     .toSeq
 
@@ -122,9 +161,11 @@ object HttpHelpers {
     ): String = {
         val stagingLocation: String =
             getTableStagingLocation(unityCatalogInfo, table)
+        val commentedDF: DataFrame =
+            withColumnComments(df, table.columnComments)
 
         // Write the DataFrame to the staging location in Delta format to ensure the folder is created.
-        df
+        commentedDF
             .limit(
                 0
             ) // We only need the schema for the payload, so we can limit to 0 rows to avoid unnecessary data transfer
@@ -139,7 +180,7 @@ object HttpHelpers {
             s"\"schema_name\":\"${escapeJson(table.schema)}\"",
             s"\"table_type\":\"MANAGED\"",
             s"\"data_source_format\":\"DELTA\"",
-            s"\"columns\":${getColumnInformationString(df, table.columnComments)}",
+            s"\"columns\":${getColumnInformationString(commentedDF)}",
             s"\"storage_location\": \"${stagingLocation}\"",
             s"\"comment\":\"${escapeJson(table.comment.getOrElse(""))}\""
         )

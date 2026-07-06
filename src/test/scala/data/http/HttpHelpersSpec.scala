@@ -2,6 +2,10 @@ package data.http
 
 import data.info.TableInfo
 import data.testsupport.SparkLocalSession
+import org.apache.spark.sql.DataFrame
+import org.apache.spark.sql.types.MetadataBuilder
+import org.json4s.{JArray, JString, JValue}
+import org.json4s.jackson.JsonMethods.parse
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -46,15 +50,50 @@ class HttpHelpersSpec extends AnyFunSuite with Matchers with SparkLocalSession {
     test("column payload should include and escape configured comments") {
         import spark.implicits._
 
-        val dataFrame = Seq((1L, "value")).toDF("id", "measurement")
-        val columnsPayload: String = HttpHelpers.getColumnInformationString(
+        val comment: String = "Unit: V, Description: line \"voltage\"\nRMS"
+        val dataFrame: DataFrame = Seq((1L, "value"))
+            .toDF("id", "measurement")
+            .withMetadata(
+                "measurement",
+                new MetadataBuilder().putLong("scale", 2L).build()
+            )
+        val commentedDataFrame: DataFrame = HttpHelpers.withColumnComments(
             dataFrame,
-            Map("measurement" -> "Unit: V, Description: line \"voltage\"\nRMS")
+            Map("measurement" -> comment)
         )
+        val columnsPayload: String =
+            HttpHelpers.getColumnInformationString(commentedDataFrame)
+        val columns: List[JValue] = parse(columnsPayload) match {
+            case JArray(values) => values
+            case unexpected     => fail(s"Expected a JSON array but found ${unexpected}")
+        }
+        val measurementColumn: JValue = columns
+            .find(column => (column \ "name") == JString("measurement"))
+            .getOrElse(fail("Measurement column was not serialized"))
+        val typeJson: String = (measurementColumn \ "type_json") match {
+            case JString(encodedField) => encodedField
+            case unexpected =>
+                fail(s"Expected type_json to be a string but found ${unexpected}")
+        }
+        val serializedField: JValue = parse(typeJson)
 
-        columnsPayload should include(
-            "\"comment\":\"Unit: V, Description: line \\\"voltage\\\"\\nRMS\""
-        )
-        columnsPayload should not include "\"id\",\"comment\""
+        (measurementColumn \ "comment") shouldBe JString(comment)
+        (serializedField \ "name") shouldBe JString("measurement")
+        (serializedField \ "type") shouldBe JString("string")
+        (serializedField \ "metadata" \ "comment") shouldBe JString(comment)
+        (serializedField \ "metadata" \ "scale").values shouldBe 2L
+        commentedDataFrame.schema("measurement").metadata.getLong("scale") shouldBe 2L
+        commentedDataFrame.schema("measurement").getComment() shouldBe Some(comment)
+        commentedDataFrame.schema("id").getComment() shouldBe None
+    }
+
+    test("column comments should reject unknown columns") {
+        val dataFrame: DataFrame = spark.range(1L).toDF("id")
+
+        val error: IllegalArgumentException = intercept[IllegalArgumentException] {
+            HttpHelpers.withColumnComments(dataFrame, Map("missing" -> "comment"))
+        }
+
+        error.getMessage should include("missing")
     }
 }

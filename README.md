@@ -105,11 +105,7 @@ machine running `run_app.sh`.
 Examples:
 
 ```bash
-bash run_app.sh procem-power-quality ./data/input \
-  --date 2026-05-01 \
-  --metadata-path ./data/Kampusareena_Laatuvahti_measurement_IDs_extended.csv \
-  --table-description ./descriptions/procem-power-quality.txt \
-  --considered-ids 1,5,10-100
+bash run_app_mac.sh procem-power-quality /net/nfs/data/raw/procem/data --date 2025-03-01 --metadata-path /net/nfs/data/raw/procem/metadata/Kampusareena_Laatuvahti_measurement_IDs_extended.csv --table-description /net/nfs/data/raw/procem/metadata/procem_table_description.txt
 
 bash run_app.sh secha-power-quality ./data/electrix --date 2026-05-01
 
@@ -122,6 +118,25 @@ Runtime behaviour:
 - If the JAR is missing, `run_app.sh` triggers a build automatically
 - Writes current run logs to `data-transformer-output.log`
 - Appends all run logs to `data-transformer-history.log`
+
+### Upload device metadata
+
+Upload `devices.json` once to `<UC_CATALOG>.bronze.device_metadata` with the table
+description from `device_metadata_description.txt`:
+
+```bash
+bash upload_device_metadata.sh
+```
+
+The script uses the same `.env`, Spark Connect, and OSS Unity Catalog creation flow as
+the transformer. Optional arguments override the two input paths:
+
+```bash
+bash upload_device_metadata.sh <devices.json> <description.txt>
+```
+
+The paths are resolved by the Spark Connect server. The upload stops if the table
+already contains rows, preventing accidental duplicates.
 
 ## Power-quality table layout and metadata
 

@@ -1,0 +1,1 @@
+Metadata about the device data collected by the ProCem and SECHA projects. Contains information about the type of device, what is measuring, where it's deployed and any deployment specific notes.

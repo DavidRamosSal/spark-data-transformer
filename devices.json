@@ -1,0 +1,99 @@
+[
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaMaintenance",
+        "description": "Electrical measurement data of property electricity in the Kampusareena building in Tampere. The property electricity includes ventilation, cooling machines, elevators, electric vehicle charging, solar power plant and other loads that are used for common purposes in the building. The measurement point is at the supply side of the main distribution board.",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaTenants",
+        "description": "Electrical measurement data of tenants' electricity in the Kampusareena building in Tampere. The tenants' electricity includes power used by tenants of the building. The loads include lighting, electrical devices connected to power sockets, and many other electrical loads. The measurement point is at the supply side of the main distribution board.",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaEVCharging",
+        "description": "Electrical measurement data of electric vehicle charging in the Kampusareena building in Tampere. The electric vehicle charging has eight AC charging spots with maximum power of 22.1 kW (type 2 + schuko) per spot. The charging station is in public use.",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement.  Before 2018-09-06 the meter was installed incorrectly so that positive and negative power amounts where the wrong way around i.e. when power value is negative in the data it really should be positive."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaVentilation",
+        "description": "Electrical measurement data of ventilation in the Kampusareena building in Tampere. The ventilation is used to change the indoor air of the building. The electrical maximum power of the ventilation has been measured to be 138 kW. The ventilation load mostly consists of frequency converters that drive fans of the ventilation. The ventilation has been a part of a FCR-N reserve unit pool since September 2020. The measurement point is at the feeder of the ventilation at the main distribution board.",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaWaterCooling01",
+        "description": "Electrical measurement data of two cooling machines in Kampusareena in Tampere. The cooling machines are used to cool the indoor air of the building. The electrical maximum powers of the cooling machines 1 and 2 are 226 kW and 170 kW, respectively. The cooling machines have been a part of a FCR-N reserve unit pool since September 2020. The cooling machines are manufactured by Chiller and their models are: Cooling machine 1: CGIW-110-4D-X-P1-W2-F3-WC-ECO-WO-R410A-DR-CR-VN-CE3-B-SN-PH-PL-EQN, Cooling machine 2: CGIW-150-6D-X-P1-F3-TCV-WO-R410A-DR-CR-VN-CE3-B-SN-PH-PL-EQN",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaWaterCooling02",
+        "description": "Electrical measurement data of two cooling machines in Kampusareena in Tampere. The cooling machines are used to cool the indoor air of the building. The electrical maximum powers of the cooling machines 1 and 2 are 226 kW and 170 kW, respectively. The cooling machines have been a part of a FCR-N reserve unit pool since September 2020. The cooling machines are manufactured by Chiller and their models are: Cooling machine 1: CGIW-110-4D-X-P1-W2-F3-WC-ECO-WO-R410A-DR-CR-VN-CE3-B-SN-PH-PL-EQN, Cooling machine 2: CGIW-150-6D-X-P1-F3-TCV-WO-R410A-DR-CR-VN-CE3-B-SN-PH-PL-EQN",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaElevator01",
+        "description": "Electrical measurement data of two elevators in the Kampusareena building in Tampere. The maximum power consumption for one elevator is approx. 7 kW. The measurement points of the elevators are at their corresponding feeders at the main distribution board.",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaElevator02",
+        "description": "Electrical measurement data of two elevators in the Kampusareena building in Tampere. The maximum power consumption for one elevator is approx. 7 kW. The measurement points of the elevators are at their corresponding feeders at the main distribution board.",
+        "notes": "EP+ (cumulative energy import) is half of the actual value due to a bug in the measurement."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "KampusareenaSolarPVPlant",
+        "description": "Electrical measurement data of the solar power plant in the Kampusareena building in Tampere. Rated total inverter power of the solar power plant is 57 kW. Maximum power of the solar panels is 82 kW. The solar panels are installed on three walls of the building that face different directions. The solar power plant feeds the top floor ventilation machine room, thus the ventilation system of the building. The measurement is at the connection point of the solar power plant to the distribution board of the ventilation machine room and the measurement considers the total of the four inverters. The inverters are the following: SMA STP8000TL (8 kW), SMA STP15000TL (15 kW), SMA STP17000TL (2 x 17 kW)",
+        "notes": ""
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "MarjamakiBatteryStorage01",
+        "description": "Electrical measurement data of two battery energy storage systems (BESSs) of the LEMENE microgrid in Marjamäki, Lempäälä. Includes 179 continuous timeseries measurement quantities aggregated at 1-second interval. The measurement quantities consist of voltage, current, power and energy, and power quality quantities such as symmetrical components of voltage, and harmonic voltages and currents. The measurement points are at the medium voltage side of the dedicated transformers of the BESSs. BESS 1: maximum power 1.6 MW, storage capacity 1.3 MWh, BESS 2: maximum power 2.4 MW, storage capacity 1.6 MWh",
+        "notes": "From the measurement start date 2020-06-24 until 2020-09-18 data is only available for BESS 1."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "MarjamakiBatteryStorage02",
+        "description": "Electrical measurement data of two battery energy storage systems (BESSs) of the LEMENE microgrid in Marjamäki, Lempäälä. Includes 179 continuous timeseries measurement quantities aggregated at 1-second interval. The measurement quantities consist of voltage, current, power and energy, and power quality quantities such as symmetrical components of voltage, and harmonic voltages and currents. The measurement points are at the medium voltage side of the dedicated transformers of the BESSs. BESS 1: maximum power 1.6 MW, storage capacity 1.3 MWh, BESS 2: maximum power 2.4 MW, storage capacity 1.6 MWh",
+        "notes": "From the measurement start date 2020-06-24 until 2020-09-18 data is only available for BESS 1."
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "MarjamakiSolarPowerPlant01",
+        "description": "Electrical measurement data of two solar power plants of the LEMENE microgrid in Marjamäki, Lempäälä. Includes 179 continuous timeseries measurement quantities aggregated at 1-second interval. The measurement quantities consist of voltage, current, power and energy, and power quality quantities such as symmetrical components of voltage, and harmonic voltages and currents. Maximum power output for both power plants is 2 MW. The measurement points are at the medium voltage side of the dedicated transformers of the solar power plants.",
+        "notes": ""
+    },
+    {
+        "table_name": "power_quality_measurements_procem",
+        "device_identifier": "MarjamakiSolarPowerPlant02",
+        "description": "Electrical measurement data of two solar power plants of the LEMENE microgrid in Marjamäki, Lempäälä. Includes 179 continuous timeseries measurement quantities aggregated at 1-second interval. The measurement quantities consist of voltage, current, power and energy, and power quality quantities such as symmetrical components of voltage, and harmonic voltages and currents. Maximum power output for both power plants is 2 MW. The measurement points are at the medium voltage side of the dedicated transformers of the solar power plants.",
+        "notes": ""
+    }
+    ,
+    {
+        "table_name": "power_quality_measurements_electrix",
+        "device_identifier": "device_21",
+        "description": "Electrical measurement data of EV charging station in Kruunu Herkku Oy, Juva. The meters provide constant measurements in one-minute sampling rate, i.e., one-minute averages. In addition, the meters provide event data in 10 millisecond sampling rates for the times events are triggered. Events are triggered if the electricity frequency goes outside the set limit (49.9-50.1) or the voltage drops below 207 V. These events in general, should not last long (which makes the high sampling rate possible for them).",
+        "notes": ""
+    },
+    {
+        "table_name": "power_quality_measurements_electrix",
+        "device_identifier": "device_22",
+        "description": "Electrical measurement data of EV charging station in .... The meters provide constant measurements in one-minute sampling rate, i.e., one-minute averages. In addition, the meters provide event data in 10 millisecond sampling rates for the times events are triggered. Events are triggered if the electricity frequency goes outside the set limit (49.9-50.1) or the voltage drops below 207 V. These events in general, should not last long (which makes the high sampling rate possible for them).",
+        "notes": ""
+    },
+    {
+        "table_name": "power_quality_measurements_electrix",
+        "device_identifier": "device_156",
+        "description": "Electrical measurement data of EV charging station in TTY Lempäälä 1, Lempäälä. The meters provide constant measurements in one-minute sampling rate, i.e., one-minute averages. In addition, the meters provide event data in 10 millisecond sampling rates for the times events are triggered. Events are triggered if the electricity frequency goes outside the set limit (49.9-50.1) or the voltage drops below 207 V. These events in general, should not last long (which makes the high sampling rate possible for them).",
+        "notes": ""
+    }
+]

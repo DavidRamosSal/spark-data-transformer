@@ -9,6 +9,7 @@ Scala application for transforming input CSV data with Spark Connect and writing
 - Creation-time Unity Catalog column comments for ProCem and Electrix power-quality data
 - Consolidated power-quality outputs in `bronze.power_quality_measurements_procem` and
   `bronze.power_quality_measurements_electrix`
+- Consolidated Nord Pool electricity prices in `bronze.electricity_prices_procem`
 - Connectors for ProCem power quality, electricity prices, solar inverters, weather,
   Secha/Electrix power quality, and Kempower EV transactions
 - Uses Spark Connect client (`org.apache.spark:spark-connect-client-jvm`)
@@ -107,6 +108,8 @@ Examples:
 ```bash
 bash run_app_mac.sh procem-power-quality /net/nfs/data/raw/procem/data --date 2025-03-01 --metadata-path /net/nfs/data/raw/procem/metadata/Kampusareena_Laatuvahti_measurement_IDs_extended.csv --table-description /net/nfs/data/raw/procem/metadata/procem_table_description.txt
 
+bash run_app_mac.sh procem-electricity-price /net/nfs/data/raw/procem/data --date 2025-03-01 --metadata-path /net/nfs/data/raw/procem/metadata/NordPool_IDs.csv
+
 bash run_app.sh secha-power-quality ./data/electrix --date 2026-05-01
 
 bash run_app.sh kempower-ev-transactions ./data/kempower \
@@ -157,6 +160,20 @@ loads, with an empty description. Electrix comments come from the bundled
 `Electrix_measurements_extended.csv` metadata because its transformation schema is
 otherwise hard-coded. Like table descriptions, column comments are applied only during
 table creation; existing tables are not altered.
+
+## Electricity-price table layout and metadata
+
+The ProCem electricity-price transformer writes Nord Pool data to the single table
+`<UC_CATALOG>.bronze.electricity_prices_procem`. Rows are identified by `device_name`
+and `timestamp`; the current metadata produces one `price_FI` value column and a
+`complete` flag. The `price_FI` column is stored as a double in EUR/MWh and receives the
+creation-time Unity Catalog comment
+`Unit: EUR/MWh, Description: Electricity Spot Price for Finland`.
+
+The transformer uses the bundled `NordPool_IDs.csv` metadata contract. Because that
+contract contains one measurement ID, `--considered-ids` is unnecessary for this data
+type. As with other comments and table descriptions, the column comment is applied only
+when the table is created; an existing table is not altered.
 
 ## Development
 

@@ -1,0 +1,2 @@
+rtl_id;area;datatype;unit;name;path;device;confidential;description
+26001;FI;float;EUR/MWh;price_FI;nordpool;ElectricityPrice;;Electricity Spot Price for Finland

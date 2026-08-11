@@ -16,9 +16,9 @@ class ElectricityPriceTransformer(
     }
 
     override def getSources(dateString: String): Seq[String] = {
-        // dateString is not needed for ProCem source extraction
+        // dateString is not needed because all price data is written to one fixed table
 
-        GeneralUtils.getSources(metadataDF)
+        Seq(tableName)
     }
 
     override def getSchemaInfo(): SchemaInfo = {
@@ -26,7 +26,19 @@ class ElectricityPriceTransformer(
     }
 
     override def getTableInfo(sourceName: String): TableInfo = {
-        GeneralUtils.getDefaultTableInfo(procemInfo, metadataDF, sourceName, tableCreationComment)
+        // sourceName is not needed because this transformer has one fixed table
+
+        TableInfo(
+            catalog = procemInfo.schemaInfo.catalog,
+            schema = procemInfo.schemaInfo.schema,
+            table = tableName,
+            comment = Some(tableCreationComment),
+            identifierColumns = GeneralUtils.identifierColumns,
+            valueColumns = Some(GeneralUtils.getMeasurementNames(metadataDF)),
+            completeColumn = Some(GeneralUtils.completeColumn),
+            filterByMainIdentifier = false,
+            columnComments = columnComments
+        )
     }
 
     private def getMetadataPath(): String = procemInfo.metadataPath
@@ -51,6 +63,12 @@ class ElectricityPriceTransformer(
 
     private val tableCreationComment: String =
         "Electricity SPOT prices from a ProCem data source."
+
+    private val tableName: String = "electricity_prices_procem"
+
+    private val columnComments: Map[String, String] = Map(
+        "price_FI" -> "Unit: EUR/MWh, Description: Electricity Spot Price for Finland"
+    )
 
     private val metadataDF: DataFrame = getMetadata()
         .persist(StorageLevel.MEMORY_AND_DISK)

@@ -20,8 +20,20 @@ COMPILE_TARGET=${SCRIPT_DIR}/target/scala-${SCALA_VERSION}/${APP_NAME}-${APP_VER
 
 cd ${SCRIPT_DIR}
 
-# If the jar file does not exist, compile the project
-if [ ! -f ${COMPILE_TARGET} ]
+# Compile when the JAR is missing or any build input is newer than it.
+NEEDS_COMPILE=false
+if [ ! -f "${COMPILE_TARGET}" ]
+then
+    NEEDS_COMPILE=true
+elif [ "${BUILD_SBT_FILE}" -nt "${COMPILE_TARGET}" ]
+then
+    NEEDS_COMPILE=true
+elif find "${SCRIPT_DIR}/src" "${SCRIPT_DIR}/project" -type f -newer "${COMPILE_TARGET}" -print -quit | grep -q .
+then
+    NEEDS_COMPILE=true
+fi
+
+if [ "${NEEDS_COMPILE}" = true ]
 then
     bash compile_app.sh
     RETURN_CODE=$?

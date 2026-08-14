@@ -62,7 +62,8 @@ class ElectricityPriceTransformer(
     }
 
     private val tableCreationComment: String =
-        "Electricity SPOT prices from a ProCem data source."
+        "Electricity prices from the Finnish day-ahead market collected from Nord Pool. The prices for the next day are usually made available between 13:00 and 14:00 Finnish time (EET/EEST).
+Through 30 September 2025, prices were hourly. Beginning 1 October 2025, they are every 15 minutes."
 
     private val tableName: String = "electricity_prices_procem"
 

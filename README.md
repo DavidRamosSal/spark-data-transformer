@@ -118,7 +118,8 @@ bash run_app.sh kempower-ev-transactions ./data/kempower \
 
 Runtime behaviour:
 
-- If the JAR is missing, `run_app.sh` triggers a build automatically
+- If the JAR is missing or older than the source/build files, the run scripts trigger a
+  build automatically
 - Writes current run logs to `data-transformer-output.log`
 - Appends all run logs to `data-transformer-history.log`
 
